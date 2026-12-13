@@ -2481,6 +2481,28 @@ void OPTIMIZE_O3 ext_gfx_run_dl(Gfx* cmd) {
             sOnlyTextureChangeOnAddrChange = !(C0(0, 24) & 0x01);
             break;
         case G_EXECUTE_DJUI:
+#ifdef TARGET_WEB
+            if (cmd->words.w1 == G_GT_CAMPUS_OPAQUE_DJUI || cmd->words.w1 == G_GT_CAMPUS_ALPHA_DJUI) {
+                gfx_flush();
+                gfx_rapi->set_viewport(rdp.viewport.x + gfx_current_dimensions.x_adjust_4by3, rdp.viewport.y, rdp.viewport.width, rdp.viewport.height);
+                if (rdp.scissor.width > 0 && rdp.scissor.height > 0) {
+                    gfx_rapi->set_scissor(rdp.scissor.x + gfx_current_dimensions.x_adjust_4by3, rdp.scissor.y, rdp.scissor.width, rdp.scissor.height);
+                }
+                extern void gt_campus_gl_render(bool isAlpha, const float *mpMatrix, float xAdjustRatio);
+                gt_campus_gl_render(cmd->words.w1 == G_GT_CAMPUS_ALPHA_DJUI, &rsp.MP_matrix[0][0], gfx_current_dimensions.x_adjust_ratio);
+                extern void gfx_opengl_reset_cached_state(void);
+                gfx_opengl_reset_cached_state();
+                rendering_state.shader_program = NULL;
+                rendering_state.textures[0] = NULL;
+                rendering_state.textures[1] = NULL;
+                rdp.viewport_or_scissor_changed = true;
+                gfx_rapi->set_depth_test(rendering_state.depth_test);
+                gfx_rapi->set_depth_mask(rendering_state.depth_mask);
+                gfx_rapi->set_use_alpha(rendering_state.alpha_blend);
+                gfx_rapi->set_zmode_decal(rendering_state.decal_mode);
+                break;
+            }
+#endif
             djui_gfx_dp_execute_djui(cmd->words.w1);
             break;
         case G_PPARTTOCOLOR:

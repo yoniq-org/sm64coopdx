@@ -4664,13 +4664,13 @@ s32 calc_avoid_yaw(s16 yawFromMario, s16 wallYaw) {
  */
 s32 is_surf_within_bounding_box(struct Surface *surf, f32 xMax, f32 yMax, f32 zMax) {
     // Surface vertex coordinates
-    Vec3s sx;
-    Vec3s sy;
-    Vec3s sz;
+    Vec3i sx;
+    Vec3i sy;
+    Vec3i sz;
     // Max delta between x, y, and z
-    s16 dxMax = 0;
-    s16 dyMax = 0;
-    s16 dzMax = 0;
+    s32 dxMax = 0;
+    s32 dyMax = 0;
+    s32 dzMax = 0;
     // Current deltas between x, y, and z
     f32 dx;
     f32 dy;
@@ -4730,12 +4730,12 @@ s32 is_surf_within_bounding_box(struct Surface *surf, f32 xMax, f32 yMax, f32 zM
 s32 is_behind_surface(Vec3f pos, struct Surface *surf) {
     s32 behindSurface = 0;
     // Surface normal
-    f32 normX = (surf->vertex2[1] - surf->vertex1[1]) * (surf->vertex3[2] - surf->vertex2[2]) -
-                (surf->vertex3[1] - surf->vertex2[1]) * (surf->vertex2[2] - surf->vertex1[2]);
-    f32 normY = (surf->vertex2[2] - surf->vertex1[2]) * (surf->vertex3[0] - surf->vertex2[0]) -
-                (surf->vertex3[2] - surf->vertex2[2]) * (surf->vertex2[0] - surf->vertex1[0]);
-    f32 normZ = (surf->vertex2[0] - surf->vertex1[0]) * (surf->vertex3[1] - surf->vertex2[1]) -
-                (surf->vertex3[0] - surf->vertex2[0]) * (surf->vertex2[1] - surf->vertex1[1]);
+    f32 normX = (f32)(surf->vertex2[1] - surf->vertex1[1]) * (f32)(surf->vertex3[2] - surf->vertex2[2]) -
+                (f32)(surf->vertex3[1] - surf->vertex2[1]) * (f32)(surf->vertex2[2] - surf->vertex1[2]);
+    f32 normY = (f32)(surf->vertex2[2] - surf->vertex1[2]) * (f32)(surf->vertex3[0] - surf->vertex2[0]) -
+                (f32)(surf->vertex3[2] - surf->vertex2[2]) * (f32)(surf->vertex2[0] - surf->vertex1[0]);
+    f32 normZ = (f32)(surf->vertex2[0] - surf->vertex1[0]) * (f32)(surf->vertex3[1] - surf->vertex2[1]) -
+                (f32)(surf->vertex3[0] - surf->vertex2[0]) * (f32)(surf->vertex2[1] - surf->vertex1[1]);
     f32 dirX = surf->vertex1[0] - pos[0];
     f32 dirY = surf->vertex1[1] - pos[1];
     f32 dirZ = surf->vertex1[2] - pos[2];
@@ -11474,7 +11474,7 @@ u8 sZoomOutAreaMasks[] = {
     ZOOMOUT_AREA_MASK(1,0,0,0, 1,0,0,0), // BOWSER_1       | WMOTR
     ZOOMOUT_AREA_MASK(0,0,0,0, 1,0,0,0), // Unused         | BOWSER_2
     ZOOMOUT_AREA_MASK(1,0,0,0, 0,0,0,0), // BOWSER_3       | Unused
-    ZOOMOUT_AREA_MASK(1,0,0,0, 0,0,0,0), // TTM            | Unused
+    ZOOMOUT_AREA_MASK(1,0,0,0, 1,0,0,0), // TTM            | GT_CAMPUS
     ZOOMOUT_AREA_MASK(0,0,0,0, 0,0,0,0), // Unused         | Unused
 };
 

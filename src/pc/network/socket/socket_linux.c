@@ -4,6 +4,9 @@
 #include "pc/debuglog.h"
 
 SOCKET socket_initialize(void) {
+#ifdef TARGET_WEB
+    return INVALID_SOCKET;
+#endif
     // initialize socket
     SOCKET sock = socket(AF_INET6, SOCK_DGRAM, IPPROTO_UDP);
     if (sock == INVALID_SOCKET) {

@@ -487,56 +487,25 @@ void delete_surface(struct Surface *surface) {
  * @param poolType The pool type to allocate the surface from
  * @return A pointer to the newly allocated surface, or NULL on failure
  */
-static struct Surface *read_surface_data(s16 *vertexData, s16 **vertexIndices, s32 poolType) {
-    if (vertexData == NULL || vertexIndices == NULL || *vertexIndices == NULL) { return NULL; }
-
+static struct Surface *read_surface_coords(s32 x1, s32 y1, s32 z1, s32 x2, s32 y2, s32 z2, s32 x3, s32 y3, s32 z3, s32 poolType) {
     struct Surface *surface;
-    register s32 x1, y1, z1;
-    register s32 x2, y2, z2;
-    register s32 x3, y3, z3;
     s32 maxY, minY;
     f32 nx, ny, nz;
     f32 mag;
-    s32 offset1, offset2, offset3;
-
-    offset1 = 3 * (*vertexIndices)[0];
-    offset2 = 3 * (*vertexIndices)[1];
-    offset3 = 3 * (*vertexIndices)[2];
-
-    x1 = *(vertexData + offset1 + 0);
-    y1 = *(vertexData + offset1 + 1);
-    z1 = *(vertexData + offset1 + 2);
-
-    x2 = *(vertexData + offset2 + 0);
-    y2 = *(vertexData + offset2 + 1);
-    z2 = *(vertexData + offset2 + 2);
-
-    x3 = *(vertexData + offset3 + 0);
-    y3 = *(vertexData + offset3 + 1);
-    z3 = *(vertexData + offset3 + 2);
 
     // (v2 - v1) x (v3 - v2)
-    nx = (y2 - y1) * (z3 - z2) - (z2 - z1) * (y3 - y2);
-    ny = (z2 - z1) * (x3 - x2) - (x2 - x1) * (z3 - z2);
-    nz = (x2 - x1) * (y3 - y2) - (y2 - y1) * (x3 - x2);
+    nx = (f32)(y2 - y1) * (f32)(z3 - z2) - (f32)(z2 - z1) * (f32)(y3 - y2);
+    ny = (f32)(z2 - z1) * (f32)(x3 - x2) - (f32)(x2 - x1) * (f32)(z3 - z2);
+    nz = (f32)(x2 - x1) * (f32)(y3 - y2) - (f32)(y2 - y1) * (f32)(x3 - x2);
     mag = sqrtf(nx * nx + ny * ny + nz * nz);
 
-    // Could have used min_3 and max_3 for this...
     minY = y1;
-    if (y2 < minY) {
-        minY = y2;
-    }
-    if (y3 < minY) {
-        minY = y3;
-    }
+    if (y2 < minY) { minY = y2; }
+    if (y3 < minY) { minY = y3; }
 
     maxY = y1;
-    if (y2 > maxY) {
-        maxY = y2;
-    }
-    if (y3 > maxY) {
-        maxY = y3;
-    }
+    if (y2 > maxY) { maxY = y2; }
+    if (y3 > maxY) { maxY = y3; }
 
     // Checking to make sure no DIV/0
     if (mag < 0.0001) {
@@ -550,11 +519,6 @@ static struct Surface *read_surface_data(s16 *vertexData, s16 **vertexIndices, s
     surface = alloc_surface(poolType);
     if (surface == NULL) { return NULL; }
 
-    vec3s_copy(surface->prevVertex1, surface->vertex1);
-    vec3s_copy(surface->prevVertex2, surface->vertex2);
-    vec3s_copy(surface->prevVertex3, surface->vertex3);
-    surface->modifiedTimestamp = gGlobalTimer;
-
     surface->vertex1[0] = x1;
     surface->vertex2[0] = x2;
     surface->vertex3[0] = x3;
@@ -567,6 +531,11 @@ static struct Surface *read_surface_data(s16 *vertexData, s16 **vertexIndices, s
     surface->vertex2[2] = z2;
     surface->vertex3[2] = z3;
 
+    vec3i_copy(surface->prevVertex1, surface->vertex1);
+    vec3i_copy(surface->prevVertex2, surface->vertex2);
+    vec3i_copy(surface->prevVertex3, surface->vertex3);
+    surface->modifiedTimestamp = gGlobalTimer;
+
     surface->normal.x = nx;
     surface->normal.y = ny;
     surface->normal.z = nz;
@@ -576,6 +545,56 @@ static struct Surface *read_surface_data(s16 *vertexData, s16 **vertexIndices, s
     surface->lowerY = minY - 5;
     surface->upperY = maxY + 5;
 
+    return surface;
+}
+
+static struct Surface *read_surface_data(s16 *vertexData, s16 **vertexIndices, s32 poolType) {
+    if (vertexData == NULL || vertexIndices == NULL || *vertexIndices == NULL) { return NULL; }
+
+    s32 offset1 = 3 * (*vertexIndices)[0];
+    s32 offset2 = 3 * (*vertexIndices)[1];
+    s32 offset3 = 3 * (*vertexIndices)[2];
+
+    return read_surface_coords(
+        *(vertexData + offset1 + 0), *(vertexData + offset1 + 1), *(vertexData + offset1 + 2),
+        *(vertexData + offset2 + 0), *(vertexData + offset2 + 1), *(vertexData + offset2 + 2),
+        *(vertexData + offset3 + 0), *(vertexData + offset3 + 1), *(vertexData + offset3 + 2),
+        poolType
+    );
+}
+
+static struct Surface *read_surface_data_s32(s32 *vertexData, s16 **vertexIndices, s32 poolType) {
+    if (vertexData == NULL || vertexIndices == NULL || *vertexIndices == NULL) { return NULL; }
+
+    s32 offset1 = 3 * (*vertexIndices)[0];
+    s32 offset2 = 3 * (*vertexIndices)[1];
+    s32 offset3 = 3 * (*vertexIndices)[2];
+
+    return read_surface_coords(
+        *(vertexData + offset1 + 0), *(vertexData + offset1 + 1), *(vertexData + offset1 + 2),
+        *(vertexData + offset2 + 0), *(vertexData + offset2 + 1), *(vertexData + offset2 + 2),
+        *(vertexData + offset3 + 0), *(vertexData + offset3 + 1), *(vertexData + offset3 + 2),
+        poolType
+    );
+}
+
+struct Surface *surface_load_static_tri_s32(Vec3i v1, Vec3i v2, Vec3i v3, s16 surfaceType, s8 flags, s16 force, s8 room) {
+    struct Surface *surface = read_surface_coords(
+        v1[0], v1[1], v1[2],
+        v2[0], v2[1], v2[2],
+        v3[0], v3[1], v3[2],
+        SURFACE_POOL_STATIC
+    );
+    if (surface != NULL) {
+        s32 nodesBefore = gSurfaceNodesAllocated;
+        surface->room = room;
+        surface->type = surfaceType;
+        surface->flags = flags;
+        surface->force = force;
+        add_surface(surface);
+        gNumStaticSurfaces++;
+        gNumStaticSurfaceNodes += (gSurfaceNodesAllocated - nodesBefore);
+    }
     return surface;
 }
 
@@ -867,7 +886,7 @@ void clear_dynamic_surfaces(void) {
 /**
  * Applies an object's transformation to the object's vertices.
  */
-void transform_object_vertices(s16 **data, s16 *vertexData) {
+void transform_object_vertices(s16 **data, s32 *vertexData) {
     if (!gCurrentObject) { return; }
     register s16 *vertices;
     register f32 vx, vy, vz;
@@ -897,9 +916,9 @@ void transform_object_vertices(s16 **data, s16 *vertexData) {
         vz = *(vertices++);
 
         //! No bounds check on vertex data
-        *vertexData++ = (s16)(vx * m[0][0] + vy * m[1][0] + vz * m[2][0] + m[3][0]);
-        *vertexData++ = (s16)(vx * m[0][1] + vy * m[1][1] + vz * m[2][1] + m[3][1]);
-        *vertexData++ = (s16)(vx * m[0][2] + vy * m[1][2] + vz * m[2][2] + m[3][2]);
+        *vertexData++ = (s32)(vx * m[0][0] + vy * m[1][0] + vz * m[2][0] + m[3][0]);
+        *vertexData++ = (s32)(vx * m[0][1] + vy * m[1][1] + vz * m[2][1] + m[3][1]);
+        *vertexData++ = (s32)(vx * m[0][2] + vy * m[1][2] + vz * m[2][2] + m[3][2]);
     }
 
     *data = vertices;
@@ -908,7 +927,7 @@ void transform_object_vertices(s16 **data, s16 *vertexData) {
 /**
  * Load in the surfaces for the gCurrentObject. This includes setting the flags, exertion, and room.
  */
-void load_object_surfaces(s16** data, s16* vertexData, bool isSOC) {
+void load_object_surfaces(s16** data, s32* vertexData, bool isSOC) {
     if (!gCurrentObject) { return; }
     s32 surfaceType;
     s32 i;
@@ -940,7 +959,7 @@ void load_object_surfaces(s16** data, s16* vertexData, bool isSOC) {
 
     for (i = 0; i < numSurfaces; i++) {
         s32 poolType = isSOC ? SURFACE_POOL_SOC : SURFACE_POOL_DYNAMIC;
-        struct Surface* surface = read_surface_data(vertexData, data, poolType);
+        struct Surface* surface = read_surface_data_s32(vertexData, data, poolType);
 
         if (surface != NULL) {
             surface->object = gCurrentObject;
@@ -993,7 +1012,7 @@ static void load_object_collision_model_internal(bool isSOC) {
     }
 
     static s32 sVertexDataCount = 0;
-    static s16* sVertexData = NULL;
+    static s32* sVertexData = NULL;
 
     // start loading collision
     sIsLoadingCollision = true;
@@ -1003,7 +1022,7 @@ static void load_object_collision_model_internal(bool isSOC) {
         if (sVertexData) { free(sVertexData); }
         sVertexDataCount = numVertices;
         if (sVertexDataCount < 64) { sVertexDataCount = 64; }
-        sVertexData = malloc((3 * sVertexDataCount + 1) * sizeof(s16));
+        sVertexData = malloc((3 * sVertexDataCount + 1) * sizeof(s32));
         LOG_INFO("Reallocating object vertex data: %u", sVertexDataCount);
     }
 

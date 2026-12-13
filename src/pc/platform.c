@@ -297,6 +297,9 @@ static void sys_fatal_impl(const char *msg) {
 #include <SDL2/SDL.h>
 
 const char *sys_user_path(void) {
+#ifdef TARGET_WEB
+    return "/user";
+#else
     static char path[SYS_MAX_PATH] = { 0 };
     if ('\0' != path[0]) { return path; }
 
@@ -327,6 +330,7 @@ const char *sys_user_path(void) {
     if (path[len-1] == *PATH_SEPARATOR || path[len-1] == *PATH_SEPARATOR_ALT) { path[len-1] = 0; }
 
     return path;
+#endif
 }
 
 const char *sys_resource_path(void)
@@ -349,6 +353,9 @@ const char *sys_resource_path(void)
 }
 
 const char *sys_exe_path_dir(void) {
+#ifdef TARGET_WEB
+    return "";
+#else
     static char path[SYS_MAX_PATH];
     if ('\0' != path[0]) { return path; }
 
@@ -360,9 +367,13 @@ const char *sys_exe_path_dir(void) {
     }
 
     return path;
+#endif
 }
 
 const char *sys_exe_path_file(void) {
+#ifdef TARGET_WEB
+    return "/sm64coopdx.wasm";
+#else
     static char path[SYS_MAX_PATH];
     if ('\0' != path[0]) { return path; }
 
@@ -381,6 +392,7 @@ const char *sys_exe_path_file(void) {
     }
 
     return path;
+#endif
 }
 
 static void sys_fatal_impl(const char *msg) {

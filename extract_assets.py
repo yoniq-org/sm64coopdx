@@ -137,28 +137,42 @@ def main():
                 todo[(lang, mio0)].append((asset, pos, size, meta))
                 break
 
-    # Load ROMs
+    # Load ROMs (prefer baserom.<lang>.z64 in repo root, else scan rom/ matching sm64.<lang>.sha1)
     roms = {}
+    rom_paths = {}
     for lang in langs:
+        with open("sm64." + lang + ".sha1", "r") as f:
+            expected_sha1 = f.read().split()[0].lower()
         fname = "baserom." + lang + ".z64"
+        chosen = fname if os.path.isfile(fname) else None
+        if chosen is None and os.path.isdir("rom"):
+            for entry in sorted(os.listdir("rom")):
+                cand = os.path.join("rom", entry)
+                if not os.path.isfile(cand):
+                    continue
+                with open(cand, "rb") as rf:
+                    if hashlib.sha1(rf.read()).hexdigest().lower() == expected_sha1:
+                        chosen = cand
+                        break
+        if chosen is None:
+            chosen = fname
         try:
-            with open(fname, "rb") as f:
+            with open(chosen, "rb") as f:
                 roms[lang] = f.read()
         except Exception as e:
-            print("Failed to open " + fname + "! " + str(e))
+            print("Failed to open " + chosen + " (or matching ROM in rom/)! " + str(e))
             sys.exit(1)
-        sha1 = hashlib.sha1(roms[lang]).hexdigest()
-        with open("sm64." + lang + ".sha1", "r") as f:
-            expected_sha1 = f.read().split()[0]
+        sha1 = hashlib.sha1(roms[lang]).hexdigest().lower()
         if sha1 != expected_sha1:
             print(
-                fname
+                chosen
                 + " has the wrong hash! Found "
                 + sha1
                 + ", expected "
                 + expected_sha1
             )
             sys.exit(1)
+        rom_paths[lang] = chosen
 
     # Make sure tools exist
     subprocess.check_call(
@@ -178,7 +192,7 @@ def main():
             args = [
                 "python3",
                 "tools/disassemble_sound.py",
-                "baserom." + lang + ".z64",
+                rom_paths[lang],
             ]
             def append_args(key):
                 size, locs = asset_map["@sound " + key + " " + lang]
@@ -205,7 +219,7 @@ def main():
                     "-d",
                     "-o",
                     str(mio0),
-                    "baserom." + lang + ".z64",
+                    rom_paths[lang],
                     "-",
                 ],
                 check=True,

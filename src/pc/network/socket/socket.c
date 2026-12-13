@@ -140,6 +140,14 @@ static bool ns_socket_initialize(enum NetworkType networkType, UNUSED bool recon
     if (port == 0) { port = DEFAULT_PORT; }
 
     // create a receiver socket to receive datagrams
+#ifdef TARGET_WEB
+    if (networkType == NT_SERVER) {
+        sCurSocket = INVALID_SOCKET;
+        LOG_INFO("Web solo host initialized (offline socket)");
+        return true;
+    }
+    return false;
+#endif
     sCurSocket = socket_initialize();
     if (sCurSocket == INVALID_SOCKET) { return false; }
 
@@ -230,7 +238,7 @@ static bool ns_socket_match_addr(void* addr1, void* addr2) {
 }
 
 static void ns_socket_update(void) {
-    if (gNetworkType == NT_NONE) { return; }
+    if (gNetworkType == NT_NONE || sCurSocket == INVALID_SOCKET) { return; }
     do {
         // receive packet
         u8 data[PACKET_LENGTH + 1];
@@ -248,6 +256,9 @@ static int ns_socket_send(u8 localIndex, void* address, u8* data, u16 dataLength
         if (gNetworkType == NT_SERVER && gNetworkPlayers[localIndex].type != NPT_CLIENT) { return SOCKET_ERROR; }
         if (gNetworkType == NT_CLIENT && gNetworkPlayers[localIndex].type != NPT_SERVER) { return SOCKET_ERROR; }
     }
+#ifdef TARGET_WEB
+    if (sCurSocket == INVALID_SOCKET) { return 0; }
+#endif
 
     struct sockaddr_in6* userAddr = &sAddr[localIndex];
     if (localIndex == 0 && address != NULL) { userAddr = (struct sockaddr_in6*)address; }
@@ -268,7 +279,9 @@ static void ns_socket_get_lobby_secret(char* destination, u32 destLength) {
 }
 
 static void ns_socket_shutdown(UNUSED bool reconnecting) {
-    socket_shutdown(sCurSocket);
+    if (sCurSocket != INVALID_SOCKET) {
+        socket_shutdown(sCurSocket);
+    }
     sCurSocket = INVALID_SOCKET;
     for (u16 i = 0; i < MAX_PLAYERS; i++) {
         memset(&sAddr[i], 0, sizeof(struct sockaddr_in6));

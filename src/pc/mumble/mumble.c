@@ -29,6 +29,9 @@ s16 sPrevCheckLevel;
 s16 sPrevCheckArea;
 
 void mumble_init(void) {
+#ifdef TARGET_WEB
+	return;
+#endif
 
 #ifdef _WIN32
 	HANDLE hMapObject = OpenFileMappingW(FILE_MAP_ALL_ACCESS, FALSE, L"MumbleLink");

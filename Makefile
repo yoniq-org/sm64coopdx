@@ -36,6 +36,9 @@ TARGET_RPI ?= 0
 # Build and optimize for RK3588 processor
 TARGET_RK3588 ?= 0
 
+# Build for WebAssembly / WebGL2 using Emscripten
+TARGET_WEB ?= 0
+
 # Makeflag to enable OSX fixes
 OSX_BUILD ?= 0
 
@@ -318,6 +321,22 @@ ifeq ($(TARGET_RK3588),1)
   OPT_FLAGS := -march=armv8.2-a+crc+simd -mtune=cortex-a76 -O3
 endif
 
+ifeq ($(TARGET_WEB),1)
+  $(info Compiling for WebAssembly (Emscripten))
+  TARGET_RPI := 0
+  TARGET_RK3588 := 0
+  OSX_BUILD := 0
+  WINDOWS_BUILD := 0
+  DISCORD_SDK := 0
+  COOPNET := 0
+  UPDATER := 0
+  DEBUG_INFO_LEVEL := 0
+  TARGET_ARCH := wasm32
+  TARGET_BITS := 0
+  COMPILER := clang
+  DEFINES += USE_GLES=1 TARGET_WEB=1 BITS_32=1
+endif
+
 # Set BITS (32/64) to compile for
 OPT_FLAGS += $(BITS)
 
@@ -438,11 +457,18 @@ _ := $(shell $(PYTHON) $(TOOLS_DIR)/copy_extended_sounds.py)
 # Target Executable and Sources                                                #
 #==============================================================================#
 
-BUILD_DIR_BASE := build
 # BUILD_DIR is the location where all build artifacts are placed
-BUILD_DIR := $(BUILD_DIR_BASE)/$(VERSION)_pc
+ifeq ($(TARGET_WEB),1)
+  BUILD_DIR_BASE := web/build
+  BUILD_DIR := $(BUILD_DIR_BASE)
+else
+  BUILD_DIR_BASE := build
+  BUILD_DIR := $(BUILD_DIR_BASE)/$(VERSION)_pc
+endif
 
-ifeq ($(WINDOWS_BUILD),1)
+ifeq ($(TARGET_WEB),1)
+  EXE := $(BUILD_DIR)/sm64coopdx.js
+else ifeq ($(WINDOWS_BUILD),1)
 	EXE := $(BUILD_DIR)/sm64coopdx.exe
 else # Linux builds/binary namer
 	ifeq ($(TARGET_RPI),1)
@@ -626,9 +652,16 @@ else ifeq ($(COMPILER),gcc)
 	  EXTRA_CFLAGS += -Wno-unused-result -mmacosx-version-min=$(MIN_MACOS_VERSION)
   endif
 else ifeq ($(COMPILER),clang)
-  CC      := clang
-  CXX     := clang++
-  CPP     := clang++
+  ifeq ($(TARGET_WEB),1)
+    CC      := emcc
+    CXX     := em++
+    CPP     := emcc -E -P -x c
+    EXTRA_CPP_FLAGS += -std=c++17
+  else
+    CC      := clang
+    CXX     := clang++
+    CPP     := clang++
+  endif
   EXTRA_CFLAGS += -Wno-unused-function -Wno-unused-variable -Wno-unknown-warning-option -Wno-self-assign -Wno-unknown-pragmas -Wno-unused-result
 else
   ifeq ($(USE_QEMU_IRIX),1)
@@ -693,7 +726,12 @@ else
   LD := $(CXX)
 endif
 
-AR := $(CROSS)ar
+ifeq ($(TARGET_WEB),1)
+  AR := emar
+  LD := em++
+else
+  AR := $(CROSS)ar
+endif
 
 ifeq ($(TARGET_N64),1)
   TARGET_CFLAGS := -nostdinc -DTARGET_N64 -D_LANGUAGE_C
@@ -723,7 +761,9 @@ ifeq ($(WINDOWS_BUILD),1)
 endif
 
 # SDL2 Flags
-ifeq ($(WINDOWS_BUILD),1)
+ifeq ($(TARGET_WEB),1)
+  BACKEND_CFLAGS += -DHAVE_SDL2=1 -DTARGET_WEB=1 -DUSE_GLES=1 -DMA_NO_DEVICE_IO -DMA_NO_THREADING -sUSE_SDL=2 -sUSE_ZLIB=1
+else ifeq ($(WINDOWS_BUILD),1)
   BACKEND_LDFLAGS += -lglew32 -lglu32 -lopengl32
 else ifeq ($(TARGET_RPI),1)
   BACKEND_LDFLAGS += -lGLESv2
@@ -738,6 +778,7 @@ endif
 
 # SDL can be used by different systems, so we consolidate all of that shit into this
 
+ifneq ($(TARGET_WEB),1)
 SDLCONFIG := $(CROSS)sdl2-config
 BACKEND_CFLAGS += -DHAVE_SDL2=1
 
@@ -753,6 +794,7 @@ ifeq ($(WINDOWS_BUILD),1)
   BACKEND_LDFLAGS += `$(SDLCONFIG) --static-libs` -lsetupapi -luser32 -limm32 -lole32 -loleaut32 -lshell32 -lshlwapi -lwinmm -lversion
 else
   BACKEND_LDFLAGS += `$(SDLCONFIG) --libs`
+endif
 endif
 
 C_DEFINES += $(foreach d,$(DEFINES),-D$(d))
@@ -802,6 +844,9 @@ ifeq ($(TARGET_N64),1)
   endif
 endif
 
+ifeq ($(TARGET_WEB),1)
+  LDFLAGS := $(OPT_FLAGS) -sUSE_SDL=2 -sUSE_ZLIB=1 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sFULL_ES2=1 -sFULL_ES3=1 -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=268435456 -sMAXIMUM_MEMORY=2147483648 -sSTACK_SIZE=4194304 -sFORCE_FILESYSTEM=1 -sEXIT_RUNTIME=0 -sINVOKE_RUN=0 -sASSERTIONS=1 -sEXPORTED_RUNTIME_METHODS="['FS','callMain','ENV']" --preload-file $(BUILD_DIR)/$(LANG_DIR)@/lang --preload-file $(BUILD_DIR)/$(PALETTES_DIR)@/palettes -Llib/lua/emscripten -l:liblua53.a
+else
 ifeq ($(WINDOWS_BUILD),1)
   LDFLAGS := $(BITS) -march=$(TARGET_ARCH) -Llib -lpthread $(BACKEND_LDFLAGS) -static -mconsole
   ifeq ($(CROSS),)
@@ -821,6 +866,7 @@ endif
 # used by crash handler and loading screen on linux
 ifeq ($(WINDOWS_BUILD),0)
   LDFLAGS += -rdynamic -ldl -pthread
+endif
 endif
 
 # icon
@@ -852,6 +898,7 @@ endif
 
 # Coop specific libraries
 
+ifneq ($(TARGET_WEB),1)
 # Zlib
 LDFLAGS += -lz
 
@@ -885,6 +932,7 @@ else ifeq ($(TARGET_RK3588),1)
   LDFLAGS += -Llib/lua/linux -l:liblua53-arm64.a
 else
   LDFLAGS += -Llib/lua/linux -l:liblua53.a -ldl
+endif
 endif
 
 # CoopNet
@@ -951,7 +999,9 @@ IS_DEV_OR_DEBUG := $(or $(filter 1,$(DEVELOPMENT)),$(filter 1,$(DEBUG)),0)
 ifeq ($(IS_DEV_OR_DEBUG),0)
   CFLAGS += -fno-ident -fno-common -ffile-prefix-map="$(PWD)"=. -D__DATE__="\"\"" -D__TIME__="\"\"" -Wno-builtin-macro-redefined
   ifeq ($(OSX_BUILD),0)
-    LDFLAGS += -Wl,--build-id=none
+    ifneq ($(TARGET_WEB),1)
+      LDFLAGS += -Wl,--build-id=none
+    endif
   endif
 else
   # Stuff for showing the git hash and build time in dev builds
@@ -961,14 +1011,18 @@ else
   C_DEFINES += -DGIT_HASH="\"$(GIT_HASH)\"" -DCOMPILE_TIME="\"$(COMPILE_TIME)\""
 endif
 
+ifneq ($(TARGET_WEB),1)
 # Enable ASLR
 CFLAGS += -fPIE
+endif
 
 # Prevent a crash with -sopt
 export LANG := C
 
 ifeq ($(OSX_BUILD),0)
-  LDFLAGS += -latomic
+  ifneq ($(TARGET_WEB),1)
+    LDFLAGS += -latomic
+  endif
 endif
 
 #==============================================================================#
@@ -1368,7 +1422,7 @@ $(BUILD_DIR)/text/%/define_text.inc.c: text/define_text.inc.c text/%/courses.h t
 	$(V)$(CPP) $(PROF_FLAGS) $(CPPFLAGS) $< -o - -I text/$*/ | $(TEXTCONV) charmap.txt - $@
 
 # Level headers
-$(BUILD_DIR)/include/level_headers.h: levels/level_headers.h.in
+$(BUILD_DIR)/include/level_headers.h: levels/level_headers.h.in levels/level_defines.h
 	$(call print,Preprocessing level headers:,$<,$@)
 	$(V)$(CPP) $(PROF_FLAGS) $(CPPFLAGS) -I . levels/level_headers.h.in | $(PYTHON) $(TOOLS_DIR)/output_level_headers.py > $(BUILD_DIR)/include/level_headers.h
 

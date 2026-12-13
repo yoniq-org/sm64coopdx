@@ -58,8 +58,10 @@
 // DJUI //
 //////////
 
-#define G_TEXCLIP_DJUI     0xe1
-#define G_TEXOVERRIDE_DJUI 0xe0
+#define G_TEXCLIP_DJUI          0xe1
+#define G_TEXOVERRIDE_DJUI      0xe0
+#define G_GT_CAMPUS_OPAQUE_DJUI 0xe2
+#define G_GT_CAMPUS_ALPHA_DJUI  0xe3
 #define G_VTX_EXT          0x11
 #define G_TRI2_EXT         0x12
 #define G_TEXADDR_DJUI     0x13

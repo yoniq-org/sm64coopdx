@@ -4,6 +4,9 @@
 #include <math.h>
 #include <time.h>
 #include <unistd.h>
+#ifdef TARGET_WEB
+#include <emscripten.h>
+#endif
 
 #include "sm64.h"
 
@@ -396,6 +399,58 @@ void produce_one_frame(void) {
     CTX_EXTENT(CTX_RENDER, produce_interpolation_frames_and_delay);
 }
 
+#ifdef TARGET_WEB
+static bool sWebTicked = false;
+static void web_produce_one_frame(void) {
+    f64 curTime = clock_elapsed_f64();
+    if (!sWebTicked || curTime >= sFrameTimeStart + sFrameTime) {
+        sWebTicked = true;
+        if (sFrameTimeStart == 0.0 || curTime > sFrameTimeStart + 2.0 * sFrameTime) {
+            sFrameTimeStart = curTime;
+        } else {
+            sFrameTimeStart += sFrameTime;
+        }
+        CTX_EXTENT(CTX_NETWORK, network_update);
+        CTX_EXTENT(CTX_INTERP, patch_interpolations_before);
+        CTX_EXTENT(CTX_GAME_LOOP, game_loop_one_iteration);
+        CTX_EXTENT(CTX_SMLUA, smlua_update);
+    }
+
+    if (gAudioThread.state == INVALID) {
+        CTX_EXTENT(CTX_AUDIO, buffer_audio);
+    }
+
+    gRenderingInterpolated = true;
+    f32 delta = clamp((curTime - sFrameTimeStart) / sFrameTime, 0.f, 1.f);
+    gFramePercentage = delta;
+    gRenderingDelta = delta;
+
+    gfx_start_frame();
+    if (!gSkipInterpolationTitleScreen) { patch_interpolations(delta); }
+    send_display_list(gGfxSPTask);
+    gfx_end_frame_render();
+    gfx_display_frame();
+
+    sDrawnFrames++;
+    if ((curTime = clock_elapsed_f64()) >= sFpsTimeLast + 1.0) {
+        compute_fps(curTime);
+    }
+    gRenderingInterpolated = false;
+}
+
+static void web_main_loop_iter(void) {
+    debug_context_reset();
+    CTX_BEGIN(CTX_TOTAL);
+    gWindowApi->main_loop(web_produce_one_frame);
+    mumble_update();
+    CTX_END(CTX_TOTAL);
+#ifdef DEVELOPMENT
+    djui_ctx_display_update();
+#endif
+    djui_lua_profiler_update();
+}
+#endif
+
 // used for rendering 2D scenes fullscreen like the loading or crash screens
 void produce_one_dummy_frame(void (*callback)(), u8 clearColorR, u8 clearColorG, u8 clearColorB) {
     // measure frame start time
@@ -469,6 +524,10 @@ void game_exit(void) {
 
 void* main_game_init(UNUSED void* dummy) {
     // load language
+#ifdef TARGET_WEB
+    if (configLanguage[0] == '\0') { snprintf(configLanguage, MAX_CONFIG_STRING, "%s", "English"); }
+    configSkipIntro = true;
+#endif
     if (!djui_language_init(configLanguage)) { snprintf(configLanguage, MAX_CONFIG_STRING, "%s", ""); }
 
     LOADING_SCREEN_MUTEX(loading_screen_set_segment_text("Loading"));
@@ -552,6 +611,7 @@ int main(int argc, char *argv[]) {
 
     // start the thread for setting up the game
     bool threadSuccess = false;
+#ifndef TARGET_WEB
     if (!gCLIOpts.hideLoadingScreen && !gCLIOpts.headless) {
         if (init_thread_handle(&gLoadingThread, main_game_init, NULL, NULL, 0) == 0) {
             render_loading_screen(); // render the loading screen while the game is setup
@@ -559,6 +619,7 @@ int main(int argc, char *argv[]) {
             destroy_mutex(&gLoadingThread);
         }
     }
+#endif
     if (!threadSuccess) {
         main_game_init(NULL); // failsafe incase threading doesn't work
     }
@@ -584,6 +645,11 @@ int main(int argc, char *argv[]) {
     }
 
     // initialize network
+#ifdef TARGET_WEB
+    if (gCLIOpts.network == NT_NONE) {
+        gCLIOpts.network = NT_SERVER;
+    }
+#endif
     if (gCLIOpts.network == NT_CLIENT) {
         network_set_system(NS_SOCKET);
         snprintf(gGetHostName, MAX_CONFIG_STRING, "%s", gCLIOpts.joinIp);
@@ -611,6 +677,9 @@ int main(int argc, char *argv[]) {
     }
 
     // main loop
+#ifdef TARGET_WEB
+    emscripten_set_main_loop(web_main_loop_iter, 0, 0);
+#else
     while (true) {
         debug_context_reset();
         CTX_BEGIN(CTX_TOTAL);
@@ -630,6 +699,7 @@ int main(int argc, char *argv[]) {
 #endif
         djui_lua_profiler_update();
     }
+#endif
 
     return 0;
 }

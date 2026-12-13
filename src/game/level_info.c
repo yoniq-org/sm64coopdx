@@ -380,6 +380,7 @@ const char *get_level_name_ascii(s16 courseNum, s16 levelNum, s16 areaIndex, s16
                 } break;
                 case LEVEL_CASTLE_GROUNDS: snprintf(output, 256, "Castle Grounds"); break;
                 case LEVEL_CASTLE_COURTYARD: snprintf(output, 256, "Castle Courtyard"); break;
+                case LEVEL_GT_CAMPUS: snprintf(output, 256, "Georgia Tech"); break;
                 default: snprintf(output, 256, "Peach's Castle");
             }
         }

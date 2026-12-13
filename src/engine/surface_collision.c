@@ -27,9 +27,9 @@ void set_find_wall_direction(Vec3f dir, bool active, bool airborne) {
 }
 
 void closest_point_to_triangle(struct Surface* surf, Vec3f src, VEC_OUT Vec3f out) {
-    Vec3f v1; vec3s_to_vec3f(v1, surf->vertex1);
-    Vec3f v2; vec3s_to_vec3f(v2, surf->vertex2);
-    Vec3f v3; vec3s_to_vec3f(v3, surf->vertex3);
+    Vec3f v1; vec3i_to_vec3f(v1, surf->vertex1);
+    Vec3f v2; vec3i_to_vec3f(v2, surf->vertex2);
+    Vec3f v3; vec3i_to_vec3f(v3, surf->vertex3);
 
     Vec3f edge0; vec3f_dif(edge0, v2, v1);
     Vec3f edge1; vec3f_dif(edge1, v3, v1);
@@ -340,10 +340,10 @@ s32 f32_find_wall_collision(f32 *xPtr, f32 *yPtr, f32 *zPtr, f32 offsetY, f32 ra
  */
 s32 find_wall_collisions(struct WallCollisionData *colData) {
     struct SurfaceNode *node;
-    s16 cellX, cellZ;
+    s32 cellX, cellZ;
     s32 numCollisions = 0;
-    s16 x = colData->x;
-    s16 z = colData->z;
+    s32 x = (s32)colData->x;
+    s32 z = (s32)colData->z;
     f32 posX = colData->x;
     f32 posY = colData->y;
     f32 posZ = colData->z;
@@ -412,17 +412,17 @@ static struct Surface *find_ceil_from_list(struct SurfaceNode *surfaceNode, s32 
         x2 = surf->vertex2[0];
 
         // Checking if point is in bounds of the triangle laterally.
-        if ((z1 - z) * (x2 - x1) - (x1 - x) * (z2 - z1) > 0) {
+        if ((s64)(z1 - z) * (x2 - x1) - (s64)(x1 - x) * (z2 - z1) > 0) {
             continue;
         }
 
         // Slight optimization by checking these later.
         x3 = surf->vertex3[0];
         z3 = surf->vertex3[2];
-        if ((z2 - z) * (x3 - x2) - (x2 - x) * (z3 - z2) > 0) {
+        if ((s64)(z2 - z) * (x3 - x2) - (s64)(x2 - x) * (z3 - z2) > 0) {
             continue;
         }
-        if ((z3 - z) * (x1 - x3) - (x3 - x) * (z1 - z3) > 0) {
+        if ((s64)(z3 - z) * (x1 - x3) - (s64)(x3 - x) * (z1 - z3) > 0) {
             continue;
         }
 
@@ -504,19 +504,19 @@ static struct Surface *find_ceil_from_list(struct SurfaceNode *surfaceNode, s32 
  * Find the lowest ceiling above a given position and return the height.
  */
 f32 find_ceil(f32 posX, f32 posY, f32 posZ, RET struct Surface **pceil) {
-    s16 cellZ, cellX;
+    s32 cellZ, cellX;
     struct Surface *ceil, *dynamicCeil;
     struct SurfaceNode *surfaceList;
     f32 height = gLevelValues.cellHeightLimit;
     f32 dynamicHeight = gLevelValues.cellHeightLimit;
-    s16 x, y, z;
+    s32 x, y, z;
 
     //! (Parallel Universes) Because position is casted to an s16, reaching higher
     // float locations  can return ceilings despite them not existing there.
     //(Dynamic ceilings will unload due to the range.)
-    x = (s16) posX;
-    y = (s16) posY;
-    z = (s16) posZ;
+    x = (s32) posX;
+    y = (s32) posY;
+    z = (s32) posZ;
     *pceil = NULL;
 
 #if EXTENDED_BOUNDS_MODE != 3
@@ -642,9 +642,9 @@ static struct Surface *find_floor_from_list(struct SurfaceNode *surfaceNode, s32
         x2 = surf->vertex2[0];
         z2 = surf->vertex2[2];
         if (interpolate) {
-            f32 diff = (surf->prevVertex1[0] - x1) * (surf->prevVertex1[0] - x1);
-            diff += (surf->prevVertex1[1] - surf->vertex1[1]) * (surf->prevVertex1[1] - surf->vertex1[1]);
-            diff += (surf->prevVertex1[2] - z1) * (surf->prevVertex1[2] - z1);
+            f32 diff = (surf->prevVertex1[0] - (f32)x1) * (surf->prevVertex1[0] - (f32)x1);
+            diff += (surf->prevVertex1[1] - (f32)surf->vertex1[1]) * (surf->prevVertex1[1] - (f32)surf->vertex1[1]);
+            diff += (surf->prevVertex1[2] - (f32)z1) * (surf->prevVertex1[2] - (f32)z1);
             if (diff > 10000) {
                 interpolate = FALSE;
             } else {
@@ -656,7 +656,7 @@ static struct Surface *find_floor_from_list(struct SurfaceNode *surfaceNode, s32
         }
 
         // Check that the point is within the triangle bounds.
-        if ((z1 - z) * (x2 - x1) - (x1 - x) * (z2 - z1) < 0) {
+        if ((s64)(z1 - z) * (x2 - x1) - (s64)(x1 - x) * (z2 - z1) < 0) {
             continue;
         }
 
@@ -668,10 +668,10 @@ static struct Surface *find_floor_from_list(struct SurfaceNode *surfaceNode, s32
             z3 = delta_interpolate_f32(surf->prevVertex3[2], z3, gRenderingDelta);
         }
 
-        if ((z2 - z) * (x3 - x2) - (x2 - x) * (z3 - z2) < 0) {
+        if ((s64)(z2 - z) * (x3 - x2) - (s64)(x2 - x) * (z3 - z2) < 0) {
             continue;
         }
-        if ((z3 - z) * (x1 - x3) - (x3 - x) * (z1 - z3) < 0) {
+        if ((s64)(z3 - z) * (x1 - x3) - (s64)(x3 - x) * (z1 - z3) < 0) {
             continue;
         }
 
@@ -798,13 +798,13 @@ f32 unused_find_dynamic_floor(f32 xPos, f32 yPos, f32 zPos, struct Surface **pfl
     f32 floorHeight = gLevelValues.floorLowerLimit;
 
     // Would normally cause PUs, but dynamic floors unload at that range.
-    s16 x = (s16) xPos;
-    s16 y = (s16) yPos;
-    s16 z = (s16) zPos;
+    s32 x = (s32) xPos;
+    s32 y = (s32) yPos;
+    s32 z = (s32) zPos;
 
     // Each level is split into cells to limit load, find the appropriate cell.
-    s16 cellX = ((x + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
-    s16 cellZ = ((z + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
+    s32 cellX = ((x + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
+    s32 cellZ = ((z + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
 
     surfaceList = gDynamicSurfacePartition[cellZ][cellX][SPATIAL_PARTITION_FLOORS].next;
     floor = find_floor_from_list(surfaceList, x, y, z, &floorHeight);
@@ -818,7 +818,7 @@ f32 unused_find_dynamic_floor(f32 xPos, f32 yPos, f32 zPos, struct Surface **pfl
  * Find the highest floor under a given position and return the height.
  */
 f32 find_floor(f32 xPos, f32 yPos, f32 zPos, RET struct Surface **pfloor) {
-    s16 cellZ, cellX;
+    s32 cellZ, cellX;
 
     struct Surface *floor, *dynamicFloor;
     struct SurfaceNode *surfaceList;
@@ -829,9 +829,9 @@ f32 find_floor(f32 xPos, f32 yPos, f32 zPos, RET struct Surface **pfloor) {
     //! (Parallel Universes) Because position is casted to an s16, reaching higher
     // float locations  can return floors despite them not existing there.
     //(Dynamic floors will unload due to the range.)
-    s16 x = (s16) xPos;
-    s16 y = (s16) yPos;
-    s16 z = (s16) zPos;
+    s32 x = (s32) xPos;
+    s32 y = (s32) yPos;
+    s32 z = (s32) zPos;
 
     *pfloor = NULL;
 
@@ -1105,9 +1105,9 @@ s32 ray_surface_intersect(Vec3f orig, Vec3f dir, f32 dir_length, struct Surface 
     Vec3f add_dir;
 
     // Get surface normal and some other stuff
-    vec3s_to_vec3f(v0, surface->vertex1);
-    vec3s_to_vec3f(v1, surface->vertex2);
-    vec3s_to_vec3f(v2, surface->vertex3);
+    vec3i_to_vec3f(v0, surface->vertex1);
+    vec3i_to_vec3f(v1, surface->vertex2);
+    vec3i_to_vec3f(v2, surface->vertex3);
 
     vec3f_dif(e1, v1, v0);
     vec3f_dif(e2, v2, v0);

@@ -23,6 +23,7 @@
 #include "level_table.h"
 #include "gfx_dimensions.h"
 #include "game/ingame_menu.h"
+#include "levels/gt_campus/header.h"
 #include "pc/network/network.h"
 #include "pc/lua/smlua_hooks.h"
 #include "pc/djui/djui.h"
@@ -285,6 +286,9 @@ void load_area(s32 index) {
         if (gCurrentArea->terrainData != NULL) {
             load_area_terrain(index, gCurrentArea->terrainData, gCurrentArea->surfaceRooms,
                               gCurrentArea->macroObjects);
+        }
+        if (gCurrLevelNum == LEVEL_GT_CAMPUS) {
+            gt_campus_register_surfaces();
         }
 
         if (gCurrentArea->objectSpawnInfos != NULL) {

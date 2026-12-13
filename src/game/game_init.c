@@ -579,7 +579,6 @@ static struct LevelCommand *levelCommandAddr;
 // main game loop thread. runs forever as long as the game
 // continues.
 void thread5_game_loop(UNUSED void *arg) {
-
     setup_game_memory();
     init_rumble_pak_scheduler_queue();
     init_controllers();

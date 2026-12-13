@@ -1079,6 +1079,11 @@ void patch_audio_bank(struct AudioBank *mem, u8 *offset, u32 numInstruments, u32
 #if defined(VERSION_JP) || defined(VERSION_US)
     if (drums != NULL && numDrums > 0) {
         mem->drums = (void *)((uintptr_t) drums + (uintptr_t) mem);
+#ifdef TARGET_WEB
+        for (u32 j = 0; j < numDrums; j++) {
+            ((void **)mem->drums)[j] = (void *)(uintptr_t)(((u32 *)mem->drums)[j * 2]);
+        }
+#endif
         if (numDrums > 0) //! unneeded when -sopt is enabled
         for (i = 0; i < numDrums; i++) {
 #else
@@ -1135,6 +1140,11 @@ void patch_audio_bank(struct AudioBank *mem, u8 *offset, u32 numInstruments, u32
         //! Doesn't affect EU, but required for US/JP
         struct Instrument **tempInst;
         itInstrs = temp->instruments;
+#ifdef TARGET_WEB
+        for (u32 j = 0; j < numInstruments; j++) {
+            ((void **)itInstrs)[j] = (void *)(uintptr_t)(((u32 *)itInstrs)[j * 2]);
+        }
+#endif
         tempInst = temp->instruments;
         end = numInstruments + tempInst;
 #endif
@@ -1965,7 +1975,7 @@ void audio_init() {
     size = gSequenceCount * sizeof(ALSeqData) + 4;
     size = ALIGN16(size);
 #else
-    size = ALIGN16(gSequenceCount * sizeof(ALSeqData) + 4);
+    size = ALIGN16(gSequenceCount * sizeof(ALSeqData) + offsetof(ALSeqFile, seqArray));
 #endif
     gSeqFileHeader = soundAlloc(&gAudioInitPool, size);
     audio_dma_copy_immediate((uintptr_t) data, gSeqFileHeader, size);
@@ -1975,7 +1985,7 @@ void audio_init() {
     gAlCtlHeader = (ALSeqFile *) buf;
     data = gSoundDataADSR;
     audio_dma_copy_immediate((uintptr_t) data, gAlCtlHeader, 0x10);
-    size = gAlCtlHeader->seqCount * sizeof(ALSeqData) + 4;
+    size = gAlCtlHeader->seqCount * sizeof(ALSeqData) + offsetof(ALSeqFile, seqArray);
     size = ALIGN16(size);
     gCtlEntries = soundAlloc(&gAudioInitPool, gAlCtlHeader->seqCount * sizeof(struct CtlEntry));
     gAlCtlHeader = soundAlloc(&gAudioInitPool, size);
@@ -1985,7 +1995,7 @@ void audio_init() {
     // Load header for TBL (assets/sound_data.tbl.s, i.e. raw data)
     gAlTbl = (ALSeqFile *) buf;
     audio_dma_copy_immediate((uintptr_t) data, gAlTbl, 0x10);
-    size = gAlTbl->seqCount * sizeof(ALSeqData) + 4;
+    size = gAlTbl->seqCount * sizeof(ALSeqData) + offsetof(ALSeqFile, seqArray);
     size = ALIGN16(size);
     gAlTbl = soundAlloc(&gAudioInitPool, size);
 

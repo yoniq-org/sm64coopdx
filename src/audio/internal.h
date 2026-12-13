@@ -207,10 +207,23 @@ struct AudioBankSample
 #else
     u8 unused;
     u8 loaded;
+#ifdef TARGET_WEB
+    u16 _padA;
+    u32 _padB;
+#endif
 #endif
     u8 *sampleAddr;
+#ifdef TARGET_WEB
+    u32 _pad0;
+#endif
     struct AdpcmLoop *loop;
+#ifdef TARGET_WEB
+    u32 _pad1;
+#endif
     struct AdpcmBook *book;
+#ifdef TARGET_WEB
+    u32 _pad2;
+#endif
 #ifndef VERSION_SH
     u32 sampleSize; // never read. either 0 or 1 mod 9, depending on padding
 #endif
@@ -219,7 +232,13 @@ struct AudioBankSample
 struct AudioBankSound
 {
     struct AudioBankSample *sample;
+#ifdef TARGET_WEB
+    u32 _pad0;
+#endif
     f32 tuning; // frequency scale factor
+#ifdef TARGET_WEB
+    u32 _pad1;
+#endif
 }; // size = 0x8
 
 struct Instrument
@@ -228,7 +247,13 @@ struct Instrument
     /*0x01*/ u8 normalRangeLo;
     /*0x02*/ u8 normalRangeHi;
     /*0x03*/ u8 releaseRate;
+#ifdef TARGET_WEB
+    u32 _pad0;
+#endif
     /*0x04*/ struct AdsrEnvelope *envelope;
+#ifdef TARGET_WEB
+    u32 _pad1;
+#endif
     /*0x08*/ struct AudioBankSound lowNotesSound;
     /*0x10*/ struct AudioBankSound normalNotesSound;
     /*0x18*/ struct AudioBankSound highNotesSound;
@@ -239,13 +264,23 @@ struct Drum
     u8 releaseRate;
     u8 pan;
     u8 loaded;
+#ifdef TARGET_WEB
+    u8 _padA;
+    u32 _padB;
+#endif
     struct AudioBankSound sound;
     struct AdsrEnvelope *envelope;
+#ifdef TARGET_WEB
+    u32 _pad1;
+#endif
 };
 
 struct AudioBank
 {
     struct Drum **drums;
+#ifdef TARGET_WEB
+    u32 _pad0;
+#endif
     struct Instrument *instruments[1];
 }; // dynamic size
 

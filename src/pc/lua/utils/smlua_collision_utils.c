@@ -251,9 +251,9 @@ static bool calc_surface_fields(struct Surface *surface, Vec3s vertex1, Vec3s ve
     s32 x3 = vertex3[0], y3 = vertex3[1], z3 = vertex3[2];
 
     // Compute normal via cross product: (v2 - v1) x (v3 - v2)
-    f32 nx = (y2 - y1) * (z3 - z2) - (z2 - z1) * (y3 - y2);
-    f32 ny = (z2 - z1) * (x3 - x2) - (x2 - x1) * (z3 - z2);
-    f32 nz = (x2 - x1) * (y3 - y2) - (y2 - y1) * (x3 - x2);
+    f32 nx = (f32)(y2 - y1) * (f32)(z3 - z2) - (f32)(z2 - z1) * (f32)(y3 - y2);
+    f32 ny = (f32)(z2 - z1) * (f32)(x3 - x2) - (f32)(x2 - x1) * (f32)(z3 - z2);
+    f32 nz = (f32)(x2 - x1) * (f32)(y3 - y2) - (f32)(y2 - y1) * (f32)(x3 - x2);
     f32 mag = sqrtf(nx * nx + ny * ny + nz * nz);
 
     // Reject degenerate triangles without touching the surface
@@ -293,12 +293,12 @@ struct Surface* smlua_collision_add_surface(bool dynamic, s16 surfaceType, Vec3s
     }
 
     // Set vertices (prevVertex = vertex for first frame)
-    vec3s_copy(surface->vertex1, vertex1);
-    vec3s_copy(surface->vertex2, vertex2);
-    vec3s_copy(surface->vertex3, vertex3);
-    vec3s_copy(surface->prevVertex1, vertex1);
-    vec3s_copy(surface->prevVertex2, vertex2);
-    vec3s_copy(surface->prevVertex3, vertex3);
+    vec3s_to_vec3i(surface->vertex1, vertex1);
+    vec3s_to_vec3i(surface->vertex2, vertex2);
+    vec3s_to_vec3i(surface->vertex3, vertex3);
+    vec3s_to_vec3i(surface->prevVertex1, vertex1);
+    vec3s_to_vec3i(surface->prevVertex2, vertex2);
+    vec3s_to_vec3i(surface->prevVertex3, vertex3);
     surface->modifiedTimestamp = gGlobalTimer;
 
     // Set surface properties
@@ -352,14 +352,14 @@ void smlua_collision_move_surface(struct Surface *surface, Vec3s vertex1, Vec3s 
     }
 
     // Update previous vertices for interpolation
-    vec3s_copy(surface->prevVertex1, surface->vertex1);
-    vec3s_copy(surface->prevVertex2, surface->vertex2);
-    vec3s_copy(surface->prevVertex3, surface->vertex3);
+    vec3i_copy(surface->prevVertex1, surface->vertex1);
+    vec3i_copy(surface->prevVertex2, surface->vertex2);
+    vec3i_copy(surface->prevVertex3, surface->vertex3);
 
     // Set new vertices
-    vec3s_copy(surface->vertex1, vertex1);
-    vec3s_copy(surface->vertex2, vertex2);
-    vec3s_copy(surface->vertex3, vertex3);
+    vec3s_to_vec3i(surface->vertex1, vertex1);
+    vec3s_to_vec3i(surface->vertex2, vertex2);
+    vec3s_to_vec3i(surface->vertex3, vertex3);
     surface->modifiedTimestamp = gGlobalTimer;
 
     // Clear X_PROJECTION flag so add_surface can re-evaluate it

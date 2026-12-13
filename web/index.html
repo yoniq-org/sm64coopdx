@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Super Mario 64 — Georgia Tech Campus</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #003057; color: #f5f5f5;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  #canvas {
+    display: block; width: 100vw; height: 100vh;
+    outline: none; background: #001a33;
+  }
+  #overlay {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px;
+    background: radial-gradient(circle at center, #003057 0%, #001930 100%);
+    z-index: 20; transition: opacity 0.3s ease;
+  }
+  #overlay.hidden { opacity: 0; pointer-events: none; }
+  .badge {
+    padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    background: rgba(179, 163, 105, 0.2); color: #e6d58e;
+    border: 1px solid rgba(179, 163, 105, 0.5);
+  }
+  h1 { font-size: 28px; color: #b3a369; text-shadow: 0 2px 10px rgba(0,0,0,0.4); }
+  #status { font-size: 15px; color: #cbd5e1; min-height: 22px; }
+  .bar-wrap {
+    width: min(420px, 80vw); height: 10px; border-radius: 999px;
+    background: rgba(255,255,255,0.12); overflow: hidden;
+  }
+  #bar {
+    width: 0%; height: 100%; background: linear-gradient(90deg, #b3a369, #eec95b);
+    transition: width 0.2s ease;
+  }
+  #error-box {
+    max-width: min(560px, 88vw); padding: 12px 16px; border-radius: 8px;
+    background: rgba(185, 28, 28, 0.28); border: 1px solid #f87171;
+    color: #fee2e2; font-size: 13px; display: none; white-space: pre-wrap;
+  }
+  #hint {
+    position: fixed; bottom: 10px; left: 10px; z-index: 10;
+    padding: 6px 10px; border-radius: 6px; font-size: 12px;
+    background: rgba(0, 20, 40, 0.65); color: #e2e8f0;
+    border: 1px solid rgba(179, 163, 105, 0.35);
+    pointer-events: none;
+  }
+  #hint.collapsed { display: none; }
+</style>
+</head>
+<body>
+<div id="overlay">
+  <div class="badge">sm64coopdx • WebGL2</div>
+  <h1>Super Mario 64 — Georgia Tech</h1>
+  <div class="bar-wrap"><div id="bar"></div></div>
+  <div id="status">Initializing WebAssembly runtime...</div>
+  <div id="error-box"></div>
+</div>
+
+<canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+<div id="hint">
+  Move: <b>WASD</b> | Jump (A): <b>L</b> | Attack (B): <b>,</b> | Crouch (Z): <b>K</b> | Camera: <b>Arrows</b> | Start / Pause: <b>Space</b> | L/R: <b>LShift / RShift</b> | Toggle HUD: <b>H</b>
+</div>
+
+<script>
+const statusEl = document.getElementById('status');
+const barEl = document.getElementById('bar');
+const overlayEl = document.getElementById('overlay');
+const errEl = document.getElementById('error-box');
+const canvasEl = document.getElementById('canvas');
+const hintEl = document.getElementById('hint');
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'h' || e.key === 'H') {
+    if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    hintEl.classList.toggle('collapsed');
+  }
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) {
+    e.preventDefault();
+  }
+});
+
+// Resume WebAudio on first user gesture
+const unlockAudio = () => {
+  try {
+    if (window.SDL2 && window.SDL2.audioContext && window.SDL2.audioContext.state === 'suspended') {
+      window.SDL2.audioContext.resume();
+    }
+  } catch (_) {}
+};
+window.addEventListener('pointerdown', unlockAudio);
+window.addEventListener('keydown', unlockAudio);
+
+function showError(msg) {
+  errEl.style.display = 'block';
+  errEl.textContent = String(msg);
+}
+
+let romPromise = fetch('/rom/baserom.us.z64').then(async (r) => {
+  if (!r.ok) throw new Error(`Failed to fetch ROM (/rom/baserom.us.z64): HTTP ${r.status}`);
+  return new Uint8Array(await r.arrayBuffer());
+});
+
+let campusPromise = fetch('/gt_campus.bin').then(async (r) => {
+  if (!r.ok) throw new Error(`Failed to fetch Georgia Tech Campus map (/gt_campus.bin): HTTP ${r.status}`);
+  return new Uint8Array(await r.arrayBuffer());
+});
+
+window.Module = {
+  canvas: canvasEl,
+  arguments: [],
+  locateFile: (file) => `/build/${file}`,
+  print: (text) => console.log('[SM64]', text),
+  printErr: (text) => console.warn('[SM64]', text),
+  setStatus: (text) => {
+    if (text) statusEl.textContent = text;
+    const m = text && text.match(/\((\d+(?:\.\d+)?)\/(\d+)\)/);
+    if (m) {
+      barEl.style.width = `${Math.min(100, Math.round((Number(m[1]) / Number(m[2])) * 85))}%`;
+    }
+  },
+  onAbort: (what) => showError('WASM aborted: ' + what),
+  onRuntimeInitialized: async () => {
+    try {
+      statusEl.textContent = 'Streaming SM64 ROM & Georgia Tech Campus map...';
+      barEl.style.width = '88%';
+      const [romBytes, campusBytes] = await Promise.all([romPromise, campusPromise]);
+      const FS = window.Module.FS;
+      try { FS.mkdir('/user'); } catch (_) {}
+      try { FS.mkdir('/mods'); } catch (_) {}
+      FS.writeFile('/user/baserom.us.z64', romBytes);
+      FS.writeFile('/gt_campus.bin', campusBytes);
+      statusEl.textContent = 'Starting Georgia Tech Campus...';
+      barEl.style.width = '100%';
+      setTimeout(() => {
+        overlayEl.classList.add('hidden');
+        canvasEl.focus();
+      }, 250);
+      window.Module.callMain([]);
+    } catch (e) {
+      showError(e && e.stack ? e.stack : e);
+    }
+  }
+};
+</script>
+<script async src="/build/sm64coopdx.js"></script>
+</body>
+</html>

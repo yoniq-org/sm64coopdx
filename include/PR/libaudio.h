@@ -6,7 +6,13 @@
 typedef struct
 {
     u8 *offset;
+#if defined(TARGET_WEB)
+    u32 _pad0;
+#endif
     s32 len;
+#if defined(TARGET_WEB)
+    u32 _pad1;
+#endif
 #ifdef VERSION_SH
     s8 magic[2]; // tbl: 0x0204, otherwise: 0x0203
 
@@ -35,6 +41,9 @@ typedef struct
     s16 revision;
 #endif
     s16 seqCount;
+#if defined(TARGET_WEB) && !defined(VERSION_SH)
+    u32 _padHdr;
+#endif
 #ifdef VERSION_SH
     s16 unk2;
     u8 *data;

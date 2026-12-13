@@ -49,6 +49,7 @@ bool swap_and_pop_surface_pool(s32 poolType, struct Surface *surface);
 u32 get_area_terrain_size(s16 *data);
 
 void load_area_terrain(s16 index, s16 *data, s8 *surfaceRooms, s16 *macroObjects);
+struct Surface *surface_load_static_tri_s32(Vec3i v1, Vec3i v2, Vec3i v3, s16 surfaceType, s8 flags, s16 force, s8 room);
 void clear_dynamic_surfaces(void);
 /* |description|
 Loads the object's collision data into dynamic collision.

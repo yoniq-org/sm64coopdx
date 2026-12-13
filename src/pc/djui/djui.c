@@ -136,10 +136,12 @@ void djui_init(void) {
 
 void djui_init_late(void) {
     djui_panel_main_create(NULL);
+#ifndef TARGET_WEB
     if (configLanguage[0] == '\0') {
         gPanelLanguageOnStartup = true;
         djui_panel_language_create(NULL);
     }
+#endif
 
     // djui_panel_debug_create();
     djui_cursor_create();

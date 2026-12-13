@@ -5,6 +5,10 @@
 #define IS_64_BIT (UINTPTR_MAX == 0xFFFFFFFFFFFFFFFFU)
 #define IS_BIG_ENDIAN (__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
 
+#ifdef TARGET_WEB
+#define DOUBLE_SIZE_ON_64_BIT(size) ((size) * 2)
+#else
 #define DOUBLE_SIZE_ON_64_BIT(size) ((size) * (sizeof(void *) / 4))
+#endif
 
 #endif // PLATFORM_INFO_H

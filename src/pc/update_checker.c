@@ -2,7 +2,7 @@
 #if defined(_WIN32)
 #include <windows.h>
 #include <wininet.h>
-#else
+#elif !defined(TARGET_WEB)
 #include <curl/curl.h>
 #endif
 
@@ -45,7 +45,7 @@ void show_update_popup(void) {
     djui_popup_create(sVersionUpdateTextBuffer, 3);
 }
 
-#if !(defined(_WIN32) || defined(_WIN64))
+#if !(defined(_WIN32) || defined(_WIN64) || defined(TARGET_WEB))
 typedef struct { char *str; size_t size; } Buffer;
 size_t write_callback(char *ptr, size_t size, size_t nmemb, void *userdata) {
     size_t realsize = size * nmemb;
@@ -103,7 +103,9 @@ void parse_version(const char *data) {
 // function to download a text file from the internet
 void get_version_remote(void) {
     sRemoteVersionStr[0] = '\0';
-
+#ifdef TARGET_WEB
+    return;
+#else
 #if defined(_WIN32)
     char buffer[0xFF] = { 0 };
 
@@ -175,6 +177,7 @@ void get_version_remote(void) {
     parse_version(buffer);
 #if !(defined(_WIN32) || defined(_WIN64))
     free(buffer);
+#endif
 #endif
 }
 

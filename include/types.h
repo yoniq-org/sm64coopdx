@@ -355,15 +355,15 @@ struct Surface
     s8 room;
     s8 poolType;
     s16 force;
-    s16 lowerY;
-    s16 upperY;
+    s32 lowerY;
+    s32 upperY;
 
-    Vec3s vertex1;
-    Vec3s vertex2;
-    Vec3s vertex3;
-    Vec3s prevVertex1;
-    Vec3s prevVertex2;
-    Vec3s prevVertex3;
+    Vec3i vertex1;
+    Vec3i vertex2;
+    Vec3i vertex3;
+    Vec3i prevVertex1;
+    Vec3i prevVertex2;
+    Vec3i prevVertex3;
     struct {
       f32 x;
       f32 y;

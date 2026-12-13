@@ -14,6 +14,10 @@
 #include "pc/lua/smlua_hooks.h"
 #include "game/object_helpers.h"
 #include "behavior_table.h"
+#ifdef TARGET_WEB
+#include "game/level_update.h"
+#include "level_table.h"
+#endif
 
 bool gDjuiPanelPauseCreated = false;
 
@@ -22,8 +26,13 @@ static void djui_panel_pause_resume(UNUSED struct DjuiBase* caller) {
 }
 
 void djui_panel_pause_quit_yes(UNUSED struct DjuiBase* caller) {
+#ifdef TARGET_WEB
+    djui_panel_shutdown();
+    initiate_warp(LEVEL_GT_CAMPUS, 1, 0x0A, 0);
+#else
     network_reset_reconnect_and_rehost();
     network_shutdown(true, false, false, false);
+#endif
 }
 
 void djui_panel_pause_disconnect_key_update(int scancode) {

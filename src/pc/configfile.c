@@ -210,7 +210,11 @@ unsigned int configStayInLevelAfterStar           = 0;
 bool         configNametags                       = true;
 bool         configModDevMode                     = false;
 unsigned int configBouncyLevelBounds              = 0;
+#ifdef TARGET_WEB
+bool         configSkipIntro                      = 1;
+#else
 bool         configSkipIntro                      = 0;
+#endif
 bool         configPauseAnywhere                  = false;
 bool         configMenuStaffRoll                  = false;
 unsigned int configMenuLevel                      = 0;
@@ -218,7 +222,11 @@ unsigned int configMenuSound                      = 0;
 bool         configMenuRandom                     = false;
 bool         configMenuDemos                      = false;
 bool         configDisablePopups                  = false;
+#ifdef TARGET_WEB
+char         configLanguage[MAX_CONFIG_STRING]    = "English";
+#else
 char         configLanguage[MAX_CONFIG_STRING]    = "";
+#endif
 bool         configForce4By3                      = false;
 bool         configDynosLocalPlayerModelOnly      = false;
 unsigned int configPvpType                        = PLAYER_PVP_CLASSIC;
