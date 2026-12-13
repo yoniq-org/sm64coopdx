@@ -1,0 +1,17 @@
+/.cache/
+/.venv/
+/node_modules/
+/build/
+__pycache__/
+
+# ROM conversions, including any left by the old layout.
+player.bin
+motion.bin
+effects.bin
+face.png
+wing.png
+*.rgba16.png
+*.rgba32.png
+*.ia4.png
+*.ia8.png
+*.ia16.png

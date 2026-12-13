@@ -51,10 +51,42 @@
 
 # General project-specific ignores
 doxygen/doxygen/*
-build/*
+build/
+/web/build/
+/build-*/
+/cmake-build-*/
+/dist/
+/CMakeFiles/
+/CMakeCache.txt
+__pycache__/
 *.dump
 *.mio0
+*.wasm
+
+# Keep the ROM drop directory private even for renamed or extensionless files.
+/rom/*
+!/rom/README.md
 *.z64
+*.n64
+*.v64
+*.rom
+*.[zZvVnN]64
+*.[rR][oO][mM]
+*.[zZvVnN]64.*
+*.[rR][oO][mM].*
+
+# Extracted game data and save files
+*.srm
+*.aiff
+*.m64
+*.aifc
+*.aif
+*.rgba*.inc.c
+*.ia*.inc.c
+*.ci*.inc.c
+*.i4.inc.c
+*.i8.inc.c
+*.mio0.*
 *.map
 *.sav
 .assets-local.txt

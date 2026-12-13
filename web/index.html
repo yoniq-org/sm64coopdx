@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0a2845">
+<title>Georgia Tech 64 · Campus Free Roam</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23ffbe26' stroke='%23132541' stroke-width='4' d='M32 3 60 18V48L32 62 4 48V18Z'/%3E%3Cpath fill='%23132541' d='M12 18H52V27H37V48H27V27H12Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+<symbol id="pin" viewBox="0 0 32 38"><path d="M16 36S2 22 2 15a14 14 0 1 1 28 0c0 7-14 21-14 21Z" fill="#ffcb34" stroke="currentColor" stroke-width="3"/><circle cx="16" cy="15" r="6" fill="#172f51"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><rect x="4" y="3" width="6" height="18" rx="2" fill="currentColor"/><rect x="14" y="3" width="6" height="18" rx="2" fill="currentColor"/></symbol>
+<symbol id="pad" viewBox="0 0 32 24"><path stroke="currentColor" stroke-width="2.8" fill="none" d="M2 18 5 7Q6 3 10 3h12q4 0 5 4l3 11q0 5-5 2l-4-4H11l-4 4q-5 3-5-2Z"/><path stroke="currentColor" stroke-width="2.5" d="M7 10h7m-3.5-3.5v7"/><circle fill="currentColor" cx="20" cy="11" r="1.6"/><circle fill="currentColor" cx="24" cy="8" r="1.6"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.5" d="m5 5 14 14M5 19 19 5"/></symbol>
+</defs></svg>
+<canvas id="game" tabindex="0" aria-label="Play Georgia Tech 64"></canvas>
+<div id="hud" hidden>
+  <svg id="playerPin" viewBox="0 0 32 38" aria-hidden="true" hidden>
+    <path d="M16 36 6 25a14 14 0 1 1 20 0Z" fill="#fff7e6" stroke="#112943" stroke-width="2.5"/>
+    <circle cx="16" cy="15" r="11.5" fill="#db3437"/>
+    <path d="M8 21 10 9h3l3 5 3-5h3l2 12h-4l-1-6-3 5-3-5-1 6Z" fill="white"/>
+  </svg>
+  <div id="location"><svg><use href="#pin"/></svg><div><div class="small">GEORGIA TECH</div><div id="place">Tech Green</div></div></div>
+  <div id="top"><div id="score" aria-label="Coins collected"><span class="coin"><i></i></span><span class="times">×</span><span id="count">0</span></div>
+    <button id="pauseButton" class="round" title="Pause (Esc)" aria-label="Pause"><svg><use href="#pause"/></svg></button>
+  </div>
+  <button id="minimap" title="Campus map (M)" aria-label="Campus map"><canvas width="320" height="320" id="radar"></canvas><span class="north">N</span><span class="caption"><kbd>M</kbd> Map</span></button>
+  <button id="back" class="caption" hidden><kbd>V</kbd> Ground view</button>
+  <button id="controls" class="caption" title="Controls and settings (H)"><svg><use href="#pad"/></svg>Controls <kbd>H</kbd></button>
+  <div id="touch">
+    <div id="stick"><span></span></div><button id="fly" aria-label="Wing Cap">F</button><button id="jump" data-bit="32768">A</button><button id="punch" data-bit="16384">B</button><button id="crouch" data-bit="8192">Z</button>
+  </div>
+</div>
+<div class="overlay" id="menu" hidden>
+  <section class="panel">
+    <button class="round close" aria-label="Resume"><svg><use href="#close"/></svg></button>
+    <div class="small">GEORGIA TECH 64</div><h1>Game paused</h1>
+    <div class="moves">
+      <div><kbd>W A S D</kbd> Move</div><div><kbd>Space</kbd> Jump</div>
+      <div><kbd>Q E</kbd> Orbit</div><div><kbd>X</kbd> Punch / dive</div>
+      <div><kbd>Drag</kbd> Look around</div><div><kbd>Z</kbd> Crouch / pound</div>
+      <div><kbd>F</kbd> Fly / boost</div><div><kbd>C</kbd> Center camera</div>
+      <div><kbd>Scroll</kbd> Zoom</div><div><kbd>R</kbd> Respawn</div>
+    </div>
+    <p>Press V for an aerial view. Run, crouch, then jump for a long jump. In flight, use A / D to bank, S to climb, W to dive and Z to land.</p>
+    <div class="row"><button id="sound">Sound on</button><button id="full">Fullscreen</button><button id="reset">Respawn</button></div>
+    <div class="row"><button id="bigMap">Campus map</button><button id="vista">Aerial view</button><button class="gold close">Resume</button></div>
+    <div class="credit">Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · USGS · Georgia Tech GIS</div>
+  </section>
+</div>
+<div class="overlay" id="map" hidden>
+  <section class="panel map-panel">
+    <button class="round close" aria-label="Close map"><svg><use href="#close"/></svg></button>
+    <div id="directory">
+      <div class="small">FAST TRAVEL</div>
+      <h1>Campus map</h1>
+      <input id="search" placeholder="Find a building" aria-label="Find a building">
+      <div id="destinations"></div>
+    </div>
+    <div class="atlaswrap"><canvas id="atlas" aria-label="Select any spot on the campus map to travel"></canvas>
+    <div class="mapzoom"><button id="closer" aria-label="Zoom in">+</button><button id="farther" aria-label="Zoom out">−</button></div>
+    <div class="mapkey">Drag to explore · Tap to travel</div>
+    <div class="mapcredit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · USGS · Georgia Tech GIS</div></div>
+  </section>
+</div>
+<div id="boot"><div class="small">CAMPUS FREE ROAM</div><h1>Georgia Tech <em>64</em></h1><div id="track"><div></div></div><span id="stage">Loading campus</span></div>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
