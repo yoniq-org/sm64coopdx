@@ -1,4 +1,5 @@
 CXX := g++
+SOURCE_DIR ?= .
 
 CFLAGS :=
 
@@ -19,9 +20,9 @@ endif
 libaudiofile.a: audiofile.o
 	$(AR) rcs $@ $^
 
-audiofile.o: audiofile.cpp audiofile.h aupvlist.h
+audiofile.o: $(addprefix $(SOURCE_DIR)/,audiofile.cpp audiofile.h aupvlist.h)
 	#$(CXX) $(CFLAGS) -std=c++11 -DNDEBUG -fno-rtti -fno-exceptions -fvisibility-inlines-hidden -O2 -I. -c audiofile.cpp
-	$(CXX) $(CFLAGS) -std=c++11 -O2 -I. -c $< -o $@
+	$(CXX) $(CFLAGS) -std=c++11 -O2 -I"$(SOURCE_DIR)" -c $< -o $@
 
 clean:
 	$(RM) audiofile.o libaudiofile.a

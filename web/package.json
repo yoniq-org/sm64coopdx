@@ -1,0 +1,14 @@
+{
+  "name": "campus-64",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "bash build.sh",
+    "start": "node serve.mjs",
+    "test": "node tools/smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0",
+    "prettier": "3.10.2"
+  }
+}

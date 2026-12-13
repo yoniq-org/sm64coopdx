@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#171b19" />
+    <title>Campus 64 — Georgia Tech</title>
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="./fonts/display.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="./cover.webp"
+      as="image"
+      media="(orientation: landscape) or (min-width:691px)"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="c" tabindex="-1" aria-label="Georgia Tech game world"></canvas>
+    <div id="ui" hidden></div>
+    <main id="home">
+      <header class="mast">
+        <a class="brand" href="./" aria-label="Campus 64 home"
+          ><span class="brandmark">64</span>Campus<span class="brandnum"
+            >64</span
+          ></a
+        >
+        <div class="utilities">
+          <button class="iconbtn sound" aria-label="Mute sound" title="Sound">
+            <i data-icon="sound"></i></button
+          ><button
+            class="iconbtn full"
+            aria-label="Toggle fullscreen"
+            title="Fullscreen"
+          >
+            <i data-icon="full"></i>
+          </button>
+        </div>
+      </header>
+      <section class="cover">
+        <div class="hero-art"></div>
+        <div class="scrim"></div>
+        <div class="intro">
+          <div class="eyebrow">
+            <span class="rule"></span>Super Mario 64
+            <span class="slash">/</span> Free roam
+          </div>
+          <h1>Georgia<br /><em>Tech</em></h1>
+          <p class="subtitle">A campus adventure in Atlanta, Georgia.</p>
+          <div class="hero-actions">
+            <button id="enter" class="primary">
+              <i data-icon="play"></i><span>Enter campus</span><kbd>↵</kbd>
+            </button>
+            <button class="map-open secondary">
+              <i data-icon="map"></i>Campus map
+            </button>
+          </div>
+          <div id="loading" role="status">
+            <span class="loader-track"><span id="progress"></span></span
+            ><span id="load-label">Loading campus</span>
+          </div>
+        </div>
+        <div class="caption">
+          <span class="locator"></span>
+          <span>Georgia Tech <b>/</b> Atlanta, GA</span>
+        </div>
+      </section>
+      <footer class="home-footer">
+        <div class="foot-group">
+          <i data-icon="pin"></i>
+          <div>
+            <small>Starting point</small
+            ><strong id="start-name">Tech Green</strong>
+          </div>
+        </div>
+        <button class="foot-group controls-open">
+          <i data-icon="gamepad"></i>
+          <div>
+            <small>How to play</small
+            ><strong>View controls <span>↗</span></strong>
+          </div>
+        </button>
+        <div class="credits">
+          <a
+            href="https://ramblin-ten.vercel.app/"
+            target="_blank"
+            rel="noopener"
+            >Map by GT Simulator ↗</a
+          ><a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noopener"
+            >© OpenStreetMap contributors</a
+          >
+        </div>
+      </footer>
+    </main>
+
+    <div id="hud" hidden>
+      <div class="location">
+        <span class="brandmark">64</span>
+        <div>
+          <small>Georgia Tech</small><strong id="location">Tech Green</strong>
+        </div>
+      </div>
+      <div class="hud-menu">
+        <button class="hudbtn map-open" title="Campus map (M)">
+          <i data-icon="map"></i><span>Map</span></button
+        ><button
+          class="hudbtn"
+          id="pause"
+          title="Pause (Esc)"
+          aria-label="Pause"
+        >
+          <i data-icon="pause"></i>
+        </button>
+      </div>
+      <button id="radar-button" class="map-open" aria-label="Open campus map">
+        <canvas width="150" height="150" id="radar"></canvas><span>N</span>
+      </button>
+      <div class="map-attribution">
+        <a href="https://ramblin-ten.vercel.app/" target="_blank" rel="noopener"
+          >GT Simulator</a
+        >
+        ·
+        <a
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noopener"
+          >© OpenStreetMap</a
+        >
+      </div>
+      <div id="interact" hidden>
+        <button><kbd>F</kbd> <span></span></button>
+      </div>
+      <div id="hint">
+        <kbd>WASD</kbd> Move <kbd>Space</kbd> Jump <kbd>?</kbd> Controls
+      </div>
+      <div class="touchpad" id="stick"><div></div></div>
+      <div class="touch-actions">
+        <button data-button="8192">Z</button
+        ><button data-button="16384">B</button
+        ><button data-button="32768">A</button>
+      </div>
+    </div>
+    <dialog id="panel">
+      <div class="dialog-head">
+        <div class="eyebrow"><span class="rule"></span>Campus 64</div>
+        <button id="close" class="iconbtn" aria-label="Close">
+          <i data-icon="close"></i>
+        </button>
+      </div>
+      <section id="control-panel" hidden>
+        <h2>Controls</h2>
+        <p>Keyboard & mouse</p>
+        <div class="keys">
+          <div>
+            <span>Move</span
+            ><span
+              ><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> /
+              <kbd>↑↓←→</kbd></span
+            >
+          </div>
+          <div><span>Jump</span><kbd>Space</kbd></div>
+          <div><span>Punch / dive</span><kbd>J</kbd></div>
+          <div><span>Crouch / ground pound</span><kbd>Shift</kbd></div>
+          <div>
+            <span>Look around</span
+            ><span>Drag or <kbd>Q</kbd><kbd>E</kbd></span>
+          </div>
+          <div><span>Zoom camera</span><kbd>Scroll</kbd></div>
+          <div><span>Use door</span><kbd>F</kbd></div>
+          <div>
+            <span>Campus map / pause</span
+            ><span><kbd>M</kbd> / <kbd>Esc</kbd></span>
+          </div>
+        </div>
+        <p class="device-note">
+          On a gamepad, use the sticks to move and look, A to jump, X to attack,
+          and a trigger to crouch. On touchscreens, drag the left stick to move
+          and swipe the scene to look.
+        </p>
+      </section>
+      <section id="pause-panel" hidden>
+        <h2>Paused</h2>
+        <div class="pause-list">
+          <button id="resume" class="primary">
+            <i data-icon="play"></i>Resume game</button
+          ><button class="map-open">Campus map <i data-icon="map"></i></button
+          ><button class="controls-open">
+            Controls <i data-icon="gamepad"></i></button
+          ><button class="sound">
+            Sound <span class="sound-word">On</span></button
+          ><button id="home-link">
+            Title screen <i data-icon="arrow"></i>
+          </button>
+        </div>
+      </section>
+      <section id="map-panel" hidden>
+        <h2>Campus map</h2>
+        <p id="map-help">Choose a landmark or click the map to travel.</p>
+        <div class="map-grid">
+          <div class="map-frame">
+            <canvas
+              id="atlas"
+              aria-label="Interactive map of Georgia Tech"
+            ></canvas
+            ><span class="map-north">↑ N</span>
+            <div class="map-tools">
+              <button id="zoom-in" aria-label="Zoom in" title="Zoom in">
+                +</button
+              ><button id="zoom-out" aria-label="Zoom out" title="Zoom out">
+                −</button
+              ><button
+                id="map-center"
+                aria-label="Center map on Mario"
+                title="Center map on Mario"
+              >
+                ◎
+              </button>
+            </div>
+          </div>
+          <div class="destinations">
+            <input
+              id="search"
+              type="search"
+              placeholder="Find a landmark"
+              aria-label="Find a landmark"
+            />
+            <div id="places"></div>
+          </div>
+        </div>
+        <div class="map-foot">
+          <span
+            ><i data-icon="pin"></i
+            ><strong id="selection">Tech Green</strong></span
+          ><button class="primary" id="travel">
+            Travel here <i data-icon="arrow"></i>
+          </button>
+        </div>
+      </section>
+    </dialog>
+    <div id="notice" role="status" hidden></div>
+    <script type="module" src="./game.js"></script>
+  </body>
+</html>

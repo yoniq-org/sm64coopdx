@@ -1,0 +1,5 @@
+# Preserve the published bytes, including whitespace inside shader template strings.
+gt-simulator/js/*.js -text -whitespace
+fonts/*-OFL.txt -text -whitespace
+*.ttf binary
+*.gz binary

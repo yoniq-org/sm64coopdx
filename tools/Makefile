@@ -8,7 +8,8 @@ CXX          := g++
 CFLAGS       := -I../include -I. -Wall -Wextra -Wno-unused-parameter -Wno-error=implicit-function-declaration -pedantic -std=c99 -O2 -s
 LDFLAGS      := -lm
 ALL_PROGRAMS := n64graphics n64graphics_ci mio0 n64cksum textconv patch_libultra_math aifc_decode aiff_extract_codebook vadpcm_enc tabledesign extract_data_for_mio skyconv
-LIBAUDIOFILE := audiofile/libaudiofile.a
+BIN_PREFIX := $(if $(OUT_DIR),$(abspath $(OUT_DIR))/)
+LIBAUDIOFILE := $(BIN_PREFIX)audiofile/libaudiofile.a
 
 # Attempt to detect OS
 ifeq ($(OS),Windows_NT)
@@ -47,10 +48,10 @@ aifc_decode_SOURCES := aifc_decode.c
 
 aiff_extract_codebook_SOURCES := aiff_extract_codebook.c
 
-tabledesign: $(LIBAUDIOFILE)
+$(BIN_PREFIX)tabledesign: $(LIBAUDIOFILE)
 tabledesign_SOURCES := sdk-tools/tabledesign/codebook.c sdk-tools/tabledesign/estimate.c sdk-tools/tabledesign/print.c sdk-tools/tabledesign/tabledesign.c
 tabledesign_CFLAGS  := -Iaudiofile -Wno-uninitialized
-tabledesign_LDFLAGS := -Laudiofile -laudiofile -lstdc++
+tabledesign_LDFLAGS := -L$(BIN_PREFIX)audiofile -laudiofile -lstdc++
 
 vadpcm_enc_SOURCES := sdk-tools/adpcm/vadpcm_enc.c sdk-tools/adpcm/vpredictor.c sdk-tools/adpcm/quant.c sdk-tools/adpcm/util.c sdk-tools/adpcm/vencode.c
 vadpcm_enc_CFLAGS  := -Wno-unused-result -Wno-uninitialized -Wno-sign-compare -Wno-absolute-value
@@ -59,22 +60,24 @@ extract_data_for_mio_SOURCES := extract_data_for_mio.c
 
 skyconv_SOURCES := skyconv.c n64graphics.c utils.c
 
-all-except-recomp: $(LIBAUDIOFILE) $(BUILD_PROGRAMS)
+all-except-recomp: $(LIBAUDIOFILE) $(addprefix $(BIN_PREFIX),$(BUILD_PROGRAMS))
 
 all: all-except-recomp
 
 clean:
-	$(RM) $(ALL_PROGRAMS)
-	$(MAKE) -C audiofile clean
+	$(RM) $(addprefix $(BIN_PREFIX),$(ALL_PROGRAMS))
+	$(RM) $(BIN_PREFIX)audiofile/audiofile.o $(LIBAUDIOFILE)
 
 define COMPILE
-$(1): $($1_SOURCES)
+$(BIN_PREFIX)$(1): $($1_SOURCES)
+	@mkdir -p $$(dir $$@)
 	$$(CC) $(CFLAGS) $($1_CFLAGS) $$^ -o $$@ $($1_LDFLAGS) $(LDFLAGS)
 endef
 
 $(foreach p,$(BUILD_PROGRAMS),$(eval $(call COMPILE,$(p))))
 
-$(LIBAUDIOFILE):
-	@$(MAKE) -C audiofile
+$(LIBAUDIOFILE): audiofile/audiofile.cpp audiofile/audiofile.h audiofile/aupvlist.h
+	@mkdir -p $(dir $@)
+	@$(MAKE) -C $(dir $@) -f "$(CURDIR)/audiofile/Makefile" SOURCE_DIR="$(CURDIR)/audiofile"
 
 .PHONY: all all-except-recomp clean default

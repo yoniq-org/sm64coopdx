@@ -407,6 +407,7 @@ endif
 #==============================================================================#
 
 TOOLS_DIR := tools
+HOST_TOOL_DIR := $(or $(HOST_TOOLS_OUTPUT),$(TOOLS_DIR))
 
 # (This is a bit hacky, but a lot of rules implicitly depend
 # on tools and assets, and we use directory globs further down
@@ -417,7 +418,7 @@ PYTHON := python3
 ifeq ($(filter clean distclean print-%,$(MAKECMDGOALS)),)
   ifeq ($(WINDOWS_AUTO_BUILDER),0)
     $(info Building tools...)
-    DUMMY != $(MAKE) -C $(TOOLS_DIR) >&2 || echo FAIL
+    DUMMY != $(MAKE) -C $(TOOLS_DIR) $(if $(HOST_TOOLS_OUTPUT),OUT_DIR="$(abspath $(HOST_TOOLS_OUTPUT))") >&2 || echo FAIL
       ifeq ($(DUMMY),FAIL)
         $(error Failed to build tools)
       endif
@@ -432,7 +433,9 @@ endif
 #==============================================================================#
 
 # Copy missing instrument samples from the music sound banks
+ifneq ($(WEB_BUILD),1)
 _ := $(shell $(PYTHON) $(TOOLS_DIR)/copy_extended_sounds.py)
+endif
 
 #==============================================================================#
 # Target Executable and Sources                                                #
@@ -579,7 +582,9 @@ _ := $(shell rm -rf ./$(BUILD_DIR)/$(LANG_DIR))
 MOD_DIR := mods
 
 # Remove old mod dir
+ifneq ($(WEB_BUILD),1)
 _ := $(shell $(PYTHON) $(TOOLS_DIR)/remove_built_in_mods.py)
+endif
 
 PALETTES_DIR := palettes
 
@@ -1070,15 +1075,15 @@ endif
 #==============================================================================#
 
 # N64 tools
-MIO0TOOL              := $(TOOLS_DIR)/mio0
-N64CKSUM              := $(TOOLS_DIR)/n64cksum
-N64GRAPHICS           := $(TOOLS_DIR)/n64graphics
-N64GRAPHICS_CI        := $(TOOLS_DIR)/n64graphics_ci
-TEXTCONV              := $(TOOLS_DIR)/textconv
-AIFF_EXTRACT_CODEBOOK := $(TOOLS_DIR)/aiff_extract_codebook
-VADPCM_ENC            := $(TOOLS_DIR)/vadpcm_enc
-EXTRACT_DATA_FOR_MIO  := $(TOOLS_DIR)/extract_data_for_mio
-SKYCONV               := $(TOOLS_DIR)/skyconv
+MIO0TOOL              := $(HOST_TOOL_DIR)/mio0
+N64CKSUM              := $(HOST_TOOL_DIR)/n64cksum
+N64GRAPHICS           := $(HOST_TOOL_DIR)/n64graphics
+N64GRAPHICS_CI        := $(HOST_TOOL_DIR)/n64graphics_ci
+TEXTCONV              := $(HOST_TOOL_DIR)/textconv
+AIFF_EXTRACT_CODEBOOK := $(HOST_TOOL_DIR)/aiff_extract_codebook
+VADPCM_ENC            := $(HOST_TOOL_DIR)/vadpcm_enc
+EXTRACT_DATA_FOR_MIO  := $(HOST_TOOL_DIR)/extract_data_for_mio
+SKYCONV               := $(HOST_TOOL_DIR)/skyconv
 
 # Use the system installed armips if available. Otherwise use the one provided with this repository.
 ifneq (,$(call find-command,armips))
@@ -1489,7 +1494,7 @@ ifeq ($(TARGET_N64),1)
   $(BUILD_DIR)/libultra.a: $(ULTRA_O_FILES)
 	@$(PRINT) "$(GREEN)Linking libultra:  $(BLUE)$@ $(NO_COL)\n"
 	$(V)$(AR) rcs -o $@ $(ULTRA_O_FILES)
-	$(V)$(TOOLS_DIR)/patch_libultra_math $@
+	$(V)$(HOST_TOOL_DIR)/patch_libultra_math $@
 
   # Link libgoddard
   $(BUILD_DIR)/libgoddard.a: $(GODDARD_O_FILES)
