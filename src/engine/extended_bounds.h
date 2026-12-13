@@ -65,8 +65,8 @@
     #define CELL_SIZE          0x200
 #elif EXTENDED_BOUNDS_MODE == 3
     #undef LEVEL_BOUNDARY_MAX
-    #define LEVEL_BOUNDARY_MAX 0x8000L
-    #define CELL_SIZE          0x400
+    #define LEVEL_BOUNDARY_MAX 0x80000L
+    #define CELL_SIZE          0x800
 #endif
 
 #ifndef __cplusplus

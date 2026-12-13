@@ -207,19 +207,41 @@ struct AudioBankSample
 #else
     u8 unused;
     u8 loaded;
+#ifdef __EMSCRIPTEN__
+    u16 _pad64_0;
+    u32 _pad64_1;
+#endif
 #endif
     u8 *sampleAddr;
+#ifdef __EMSCRIPTEN__
+    u32 _pad64_2;
+#endif
     struct AdpcmLoop *loop;
+#ifdef __EMSCRIPTEN__
+    u32 _pad64_3;
+#endif
     struct AdpcmBook *book;
+#ifdef __EMSCRIPTEN__
+    u32 _pad64_4;
+#endif
 #ifndef VERSION_SH
     u32 sampleSize; // never read. either 0 or 1 mod 9, depending on padding
+#ifdef __EMSCRIPTEN__
+    u32 _pad64_5;
+#endif
 #endif
 };
 
 struct AudioBankSound
 {
     struct AudioBankSample *sample;
+#ifdef __EMSCRIPTEN__
+    u32 _pad64_0;
+#endif
     f32 tuning; // frequency scale factor
+#ifdef __EMSCRIPTEN__
+    u32 _pad64_1;
+#endif
 }; // size = 0x8
 
 struct Instrument
@@ -228,7 +250,13 @@ struct Instrument
     /*0x01*/ u8 normalRangeLo;
     /*0x02*/ u8 normalRangeHi;
     /*0x03*/ u8 releaseRate;
+#ifdef __EMSCRIPTEN__
+    u32 _pad64_0;
+#endif
     /*0x04*/ struct AdsrEnvelope *envelope;
+#ifdef __EMSCRIPTEN__
+    u32 _pad64_1;
+#endif
     /*0x08*/ struct AudioBankSound lowNotesSound;
     /*0x10*/ struct AudioBankSound normalNotesSound;
     /*0x18*/ struct AudioBankSound highNotesSound;
@@ -239,8 +267,15 @@ struct Drum
     u8 releaseRate;
     u8 pan;
     u8 loaded;
+#ifdef __EMSCRIPTEN__
+    u8 _pad64_0;
+    u32 _pad64_1;
+#endif
     struct AudioBankSound sound;
     struct AdsrEnvelope *envelope;
+#ifdef __EMSCRIPTEN__
+    u32 _pad64_2;
+#endif
 };
 
 struct AudioBank

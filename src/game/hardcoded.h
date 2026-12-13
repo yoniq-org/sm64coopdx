@@ -84,10 +84,10 @@ struct LevelValues {
     enum SeqId vanishCapSequence;
     enum SeqId shellSequence;
     struct StarPositions starPositions;
-    s16 cellHeightLimit;
-    s16 floorLowerLimit;
-    s16 floorLowerLimitMisc;
-    s16 floorLowerLimitShadow;
+    s32 cellHeightLimit;
+    s32 floorLowerLimit;
+    s32 floorLowerLimitMisc;
+    s32 floorLowerLimitShadow;
     u16 maxLives;
     u16 maxCoins;
     u16 numCoinsToLife;

@@ -769,6 +769,12 @@ s16 music_changed_through_warp(s16 arg) {
  * Set the current warp type and destination level/area/node.
  */
 void initiate_warp(s16 destLevel, s16 destArea, s16 destWarpNode, s32 arg) {
+    // Single-level Georgia Tech Campus build: lock all warps to Georgia Tech Campus (Area 1)
+    if (destLevel != LEVEL_CASTLE_GROUNDS) {
+        destLevel = LEVEL_CASTLE_GROUNDS;
+        destArea = 1;
+        destWarpNode = 0x0A;
+    }
     struct WarpDest warpDestOverride = {
         .levelNum = destLevel,
         .areaIdx = destArea,
@@ -1834,7 +1840,7 @@ s32 init_level(void) {
                 set_mario_action(gMarioState, ACT_IDLE, 0);
             } else if (!gDebugLevelSelect) {
                 if (gMarioState && gMarioState->action != ACT_UNINITIALIZED) {
-                    bool skipIntro = (gNetworkType == NT_NONE || gServerSettings.skipIntro != 0);
+                    bool skipIntro = true;
                     if (gDjuiInMainMenu && gNetworkType == NT_NONE) {
                         // pick random main menu level
                         if (configMenuRandom) {
@@ -1918,6 +1924,10 @@ s32 lvl_init_or_update(s16 initOrUpdate, UNUSED s32 unused) {
             break;
         case 1:
             result = update_level();
+            {
+                extern void gt_campus_update(void);
+                gt_campus_update();
+            }
             break;
     }
 
@@ -1944,8 +1954,7 @@ s32 lvl_init_from_save_file(UNUSED s16 arg0, s16 levelNum) {
 #endif
     sWarpDest.type = WARP_TYPE_NOT_WARPING;
     sDelayedWarpOp = WARP_OP_NONE;
-    gNeverEnteredCastle = !save_file_exists(gCurrSaveFileNum - 1) && (gServerSettings.skipIntro == 0);
-    if (gNetworkType == NT_NONE) { gNeverEnteredCastle = true; }
+    gNeverEnteredCastle = FALSE;
 
     gCurrLevelNum = levelNum;
     gCurrCourseNum = COURSE_NONE;
@@ -2036,8 +2045,7 @@ s32 lvl_exiting_credits(UNUSED s16 arg0, UNUSED s32 arg1) {
 void fake_lvl_init_from_save_file(void) {
     sWarpDest.type = WARP_TYPE_NOT_WARPING;
     sDelayedWarpOp = WARP_OP_NONE;
-    gNeverEnteredCastle = !save_file_exists(gCurrSaveFileNum - 1) && (gServerSettings.skipIntro == 0);
-    if (gNetworkType == NT_NONE) { gNeverEnteredCastle = true; }
+    gNeverEnteredCastle = FALSE;
 
     gCurrCreditsEntry = NULL;
     gMarioStates[0].specialTripleJump = false;

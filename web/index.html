@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <title>Super Mario 64 — Georgia Tech Campus (sm64coopdx)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 86.6 100'%3E%3Cpath d='M43.3 4L82.6 27V73L43.3 96L4 73V27Z' fill='%23EAAA00' stroke='%23001A33' stroke-width='8'/%3E%3Ctext x='43.3' y='64' text-anchor='middle' font-family='monospace' font-weight='900' font-size='40' fill='%23001A33'%3EGT%3C/text%3E%3C/svg%3E">
+  <style>
+    :root {
+      --gt-navy: #003057;
+      --gt-deep: #00162b;
+      --gt-dark: #000c19;
+      --gt-gold: #EAAA00;
+      --gt-metallic: #B3A369;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--gt-dark);
+      color: #fff;
+      font-family: var(--mono);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      outline: none;
+      background: #00162b;
+    }
+
+    /* Boot / Loader Overlay */
+    #boot {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        radial-gradient(ellipse 48% 38% at 50% 42%, rgba(234, 170, 0, 0.14), transparent 75%),
+        radial-gradient(ellipse 80% 70% at 50% 45%, #0a3c69, #003057 42%, #001a33 78%, #000c19);
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+    #boot.done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .boot-coords {
+      position: absolute;
+      top: 18px;
+      left: 20px;
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      color: rgba(255, 255, 255, 0.58);
+    }
+    .boot-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border: 1px solid rgba(179, 163, 105, 0.45);
+      background: rgba(0, 22, 43, 0.72);
+      color: var(--gt-metallic);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .boot-title {
+      font-size: clamp(28px, 5vw, 52px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-align: center;
+      margin: 0 0 6px;
+      text-shadow: 0 4px 24px rgba(0, 12, 25, 0.85);
+    }
+    .boot-title b { color: var(--gt-gold); }
+    .boot-sub {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.72);
+      letter-spacing: 0.08em;
+      margin-bottom: 28px;
+      text-align: center;
+    }
+    .boot-progress-card {
+      width: min(540px, 92vw);
+      padding: 18px 20px;
+      background: rgba(0, 20, 40, 0.78);
+      border: 1px solid rgba(179, 163, 105, 0.35);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+    }
+    .boot-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+      gap: 12px;
+    }
+    #boot-stage {
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.85);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #boot-pct {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--gt-gold);
+    }
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(179, 163, 105, 0.35);
+      overflow: hidden;
+    }
+    #bar-fill {
+      width: 2%;
+      height: 100%;
+      background: linear-gradient(90deg, #B3A369, #EAAA00, #FFE27D);
+      transition: width 0.18s ease-out;
+    }
+    #boot-log {
+      margin: 12px 0 0;
+      padding: 0;
+      list-style: none;
+      font-size: 11px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.56);
+      letter-spacing: 0.06em;
+    }
+    #boot-log b { color: var(--gt-gold); margin-right: 6px; }
+    #rom-fallback {
+      display: none;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(179, 163, 105, 0.28);
+      text-align: center;
+    }
+    .gt-btn {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 7px 13px;
+      color: #fff;
+      background: rgba(0, 48, 87, 0.88);
+      border: 1px solid rgba(234, 170, 0, 0.65);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .gt-btn:hover {
+      background: var(--gt-gold);
+      color: var(--gt-dark);
+      border-color: #ffe27d;
+    }
+
+    /* Live Campus HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .hud-top-left {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .zone-pill {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 13px;
+      background: rgba(0, 22, 43, 0.82);
+      border: 1px solid rgba(234, 170, 0, 0.55);
+      backdrop-filter: blur(6px);
+      font-size: 12px;
+      letter-spacing: 0.09em;
+    }
+    .zone-hex {
+      width: 9px;
+      height: 10px;
+      background: var(--gt-gold);
+      clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+      flex-shrink: 0;
+    }
+    #zone-name { font-weight: 800; color: var(--gt-gold); }
+    #zone-coords { color: rgba(255, 255, 255, 0.68); font-size: 11px; }
+
+    .hud-top-right {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    /* Quick-Warp Campus Landmark Panel */
+    #warp-panel {
+      position: absolute;
+      top: 52px;
+      right: 12px;
+      width: min(350px, calc(100vw - 24px));
+      max-height: calc(100vh - 110px);
+      overflow-y: auto;
+      padding: 12px;
+      background: rgba(0, 20, 38, 0.92);
+      border: 1px solid rgba(234, 170, 0, 0.6);
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+      display: none;
+    }
+    #warp-panel.open { display: block; }
+    .panel-hdr {
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--gt-metallic);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .warp-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .warp-item {
+      text-align: left;
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 7px 9px;
+      background: rgba(0, 48, 87, 0.55);
+      border: 1px solid rgba(179, 163, 105, 0.35);
+      color: #fff;
+      cursor: pointer;
+    }
+    .warp-item:hover {
+      border-color: var(--gt-gold);
+      background: rgba(234, 170, 0, 0.22);
+      color: #ffe27d;
+    }
+    .warp-item small {
+      display: block;
+      font-size: 9.5px;
+      color: rgba(255, 255, 255, 0.55);
+      margin-top: 2px;
+    }
+
+    /* Bottom Controls Strip */
+    #controls-bar {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      background: rgba(0, 18, 36, 0.78);
+      border: 1px solid rgba(179, 163, 105, 0.35);
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.8);
+      white-space: nowrap;
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+      pointer-events: auto;
+    }
+    #controls-bar.hidden { display: none; }
+    #controls-bar kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      margin: 0 2px;
+      background: rgba(234, 170, 0, 0.18);
+      border: 1px solid rgba(234, 170, 0, 0.55);
+      color: var(--gt-gold);
+      font-family: var(--mono);
+      font-size: 10.5px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="0"></canvas>
+
+  <div id="boot">
+    <div class="boot-coords">33.7747° N · 84.3973° W · ATLANTA, GA · 1:1 SCALE</div>
+    <div class="boot-badge">sm64coopdx WebAssembly × GT Simulator</div>
+    <h1 class="boot-title"><b>GT</b> CAMPUS 64</h1>
+    <div class="boot-sub">Playable Super Mario across the entire 1:1 Georgia Tech University Campus</div>
+
+    <div class="boot-progress-card">
+      <div class="boot-row">
+        <span id="boot-stage">Initializing Hive Engine</span>
+        <span id="boot-pct">0%</span>
+      </div>
+      <div class="bar-track"><div id="bar-fill"></div></div>
+      <ul id="boot-log">
+        <li><b>INFO</b> 76 procedural landmarks · 5,696 buildings · 758k collision tris</li>
+      </ul>
+      <div id="rom-fallback">
+        <p style="font-size:12px;margin:0 0 8px;color:#ffd980;">Select vanilla Super Mario 64 US (.z64) ROM:</p>
+        <input type="file" id="rom-picker" accept=".z64" style="font-size:12px;">
+      </div>
+    </div>
+  </div>
+
+  <div id="hud">
+    <div class="hud-top-left">
+      <div class="zone-pill">
+        <span class="zone-hex"></span>
+        <span id="zone-name">TECH GREEN</span>
+        <span id="zone-coords">12m E · 18m N</span>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <button class="gt-btn" id="btn-warp" type="button">Campus Landmarks ▾</button>
+      <button class="gt-btn" id="btn-help" type="button">Controls</button>
+      <button class="gt-btn" id="btn-fs" type="button">Fullscreen</button>
+    </div>
+
+    <div id="warp-panel">
+      <div class="panel-hdr">
+        <span>Georgia Tech Quick-Warp</span>
+        <span style="cursor:pointer;color:#EAAA00;" id="btn-close-warp">✕</span>
+      </div>
+      <div class="warp-grid" id="warp-grid"></div>
+    </div>
+
+    <div id="controls-bar">
+      <kbd>W A S D</kbd> Move &nbsp;·&nbsp;
+      <kbd>Space</kbd>/<kbd>L</kbd> Jump / Triple Jump / Wall Kick &nbsp;·&nbsp;
+      <kbd>Shift</kbd>/<kbd>K</kbd> Crouch / Long Jump / Ground Pound &nbsp;·&nbsp;
+      <kbd>E</kbd>/<kbd>J</kbd> Dive / Punch &nbsp;·&nbsp;
+      <kbd>← ↑ ↓ →</kbd> 360° Camera &nbsp;·&nbsp;
+      <kbd>P</kbd> Pause
+    </div>
+  </div>
+
+  <script>
+    const LANDMARKS = [
+      { name: "Tech Green", sub: "Central Campus Lawn", x: 12, z: -18, lx: 82, lz: -55 },
+      { name: "Kessler Campanile", sub: "Obelisk & Fountain", x: -86, z: 30, lx: -108, lz: 30 },
+      { name: "Tech Tower", sub: "1888 Academic Hall", x: 244, z: 292, lx: 244, lz: 254 },
+      { name: "Clough Commons", sub: "CULC Plaza & Roof", x: 52, z: -42, lx: 82, lz: -55 },
+      { name: "Klaus Computing", sub: "Curved Visor & Arch", x: 225, z: -175, lx: 210, lz: -205 },
+      { name: "Skiles Courtyard", sub: "Walkway & Classrooms", x: 55, z: 112, lx: 65, lz: 90 },
+      { name: "Student Center", sub: "John Lewis Plaza", x: -115, z: 68, lx: -128, lz: 40 },
+      { name: "Bobby Dodd Stadium", sub: "Historic Grant Field", x: 445, z: 195, lx: 445, lz: 135 },
+      { name: "Fifth St Bridge", sub: "Over I-75/85 Connector", x: 635, z: -255, lx: 780, lz: -252 },
+      { name: "Tech Square & Coda", sub: "Scheller & Midtown", x: 780, z: -252, lx: 895, lz: -185 },
+      { name: "Peters Parking Deck", sub: "Rooftop Courts", x: 380, z: 40, lx: 395, lz: 15 },
+      { name: "Freshman Hill", sub: "Brittain Dining Hall", x: 515, z: 135, lx: 520, lz: 95 },
+      { name: "North Ave Apts", sub: "NAV Courtyard", x: 560, z: 445, lx: 560, lz: 415 },
+      { name: "Kendeda Building", sub: "Living Building Porch", x: -120, z: -250, lx: -148, lz: -268 },
+      { name: "Biotech Quad", sub: "Petit, Ford & Whitaker", x: 25, z: -380, lx: 25, lz: -415 },
+      { name: "McCamish Pavilion", sub: "Basketball Arena", x: 455, z: -620, lx: 525, lz: -645 },
+      { name: "CRC & Stamps Field", sub: "West Campus Turf", x: -710, z: 45, lx: -675, lz: -85 },
+      { name: "West Village", sub: "Willage Terraces", x: -755, z: -395, lx: -785, lz: -425 },
+    ];
+
+    const canvas = document.getElementById('canvas');
+    const bootEl = document.getElementById('boot');
+    const stageEl = document.getElementById('boot-stage');
+    const pctEl = document.getElementById('boot-pct');
+    const barEl = document.getElementById('bar-fill');
+    const logEl = document.getElementById('boot-log');
+    const warpPanel = document.getElementById('warp-panel');
+    const controlsBar = document.getElementById('controls-bar');
+
+    function setProgress(pct, msg, logLine) {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      pctEl.textContent = clamped + '%';
+      barEl.style.width = Math.max(2, clamped) + '%';
+      if (msg) stageEl.textContent = msg;
+      if (logLine) {
+        const li = document.createElement('li');
+        li.innerHTML = '<b>OK</b> ' + logLine;
+        logEl.appendChild(li);
+        while (logEl.children.length > 4) logEl.removeChild(logEl.firstChild);
+      }
+    }
+
+    // Populate Landmark Quick-Warp Grid
+    const warpGrid = document.getElementById('warp-grid');
+    for (const lm of LANDMARKS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'warp-item';
+      btn.innerHTML = `${lm.name}<small>${lm.sub}</small>`;
+      btn.addEventListener('click', () => {
+        if (window.Module && window.Module._gt_campus_warp_to_meters) {
+          window.Module._gt_campus_warp_to_meters(lm.x, lm.z, lm.lx, lm.lz);
+        }
+        warpPanel.classList.remove('open');
+        btn.blur();
+        canvas.focus();
+      });
+      warpGrid.appendChild(btn);
+    }
+
+    document.getElementById('btn-warp').addEventListener('click', (e) => {
+      warpPanel.classList.toggle('open');
+      e.currentTarget.blur();
+      canvas.focus();
+    });
+    document.getElementById('btn-close-warp').addEventListener('click', () => {
+      warpPanel.classList.remove('open');
+      canvas.focus();
+    });
+    document.getElementById('btn-help').addEventListener('click', (e) => {
+      controlsBar.classList.toggle('hidden');
+      e.currentTarget.blur();
+      canvas.focus();
+    });
+    document.getElementById('btn-fs').addEventListener('click', (e) => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+      e.currentTarget.blur();
+      canvas.focus();
+    });
+    canvas.addEventListener('pointerdown', () => {
+      warpPanel.classList.remove('open');
+      canvas.focus();
+    });
+
+    // Prevent browser scroll/navigation keys from interfering with Mario controls
+    window.addEventListener('keydown', (e) => {
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) {
+        if (document.activeElement === canvas || document.activeElement === document.body) {
+          e.preventDefault();
+        }
+      }
+      // Resume SDL2 WebAudio context on first user gesture
+      if (window.SDL2 && window.SDL2.audioContext && window.SDL2.audioContext.state === 'suspended') {
+        window.SDL2.audioContext.resume();
+      }
+    }, { passive: false });
+    window.addEventListener('pointerdown', () => {
+      if (window.SDL2 && window.SDL2.audioContext && window.SDL2.audioContext.state === 'suspended') {
+        window.SDL2.audioContext.resume();
+      }
+    });
+
+    function reportClient(event, detail) {
+      try {
+        navigator.sendBeacon?.('/api/client-log', JSON.stringify({ event, detail, w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio }));
+      } catch (_) {}
+    }
+
+    let hasFatalError = false;
+    function showFatal(msg) {
+      hasFatalError = true;
+      bootEl.classList.remove('done');
+      stageEl.style.color = '#ff8080';
+      stageEl.textContent = msg;
+      const li = document.createElement('li');
+      li.innerHTML = '<b style="color:#ff6b6b">ERR</b> ' + msg;
+      logEl.appendChild(li);
+      reportClient('fatal', msg);
+    }
+
+    canvas.addEventListener('webglcontextcreationerror', (e) => {
+      showFatal('WebGL context error: ' + (e.statusMessage || 'GPU acceleration unavailable'));
+    });
+    window.addEventListener('error', (e) => {
+      reportClient('window_error', String(e.message || e));
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      reportClient('unhandled_rejection', String(e.reason || e));
+    });
+
+    async function fetchWithProgress(url, startPct, spanPct, label) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+      const total = Number(res.headers.get('X-Uncompressed-Length')) || Number(res.headers.get('Content-Length')) || 0;
+      if (!res.body || !total) {
+        const buf = new Uint8Array(await res.arrayBuffer());
+        setProgress(startPct + spanPct, label);
+        return buf;
+      }
+      const reader = res.body.getReader();
+      const chunks = [];
+      let received = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.byteLength;
+        const ratio = Math.min(1, received / total);
+        setProgress(startPct + ratio * spanPct, `${label} (${(received / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB)`);
+      }
+      const out = new Uint8Array(received);
+      let off = 0;
+      for (const c of chunks) { out.set(c, off); off += c.byteLength; }
+      return out;
+    }
+
+    async function bootGame(romBytesOverride) {
+      try {
+        reportClient('boot_start', navigator.userAgent);
+        let romBytes = romBytesOverride;
+        if (!romBytes) {
+          setProgress(4, 'Streaming SM64 ROM');
+          try {
+            romBytes = await fetchWithProgress('/api/rom', 4, 12, 'Streaming SM64 ROM');
+            setProgress(16, 'Verified SM64 US ROM', 'Streamed verified SM64 US ROM from sm64coopdx/rom/');
+          } catch (err) {
+            document.getElementById('rom-fallback').style.display = 'block';
+            stageEl.textContent = 'Awaiting local SM64 US .z64 ROM';
+            reportClient('rom_fetch_failed', err.message);
+            return;
+          }
+        }
+
+        setProgress(18, 'Downloading 1:1 Georgia Tech Campus');
+        let [campusBytes, langBytes] = await Promise.all([
+          fetchWithProgress('/assets/gt_campus_custom.bin', 18, 48, 'Downloading 1:1 GT Campus'),
+          fetch('/lang/English.ini').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null),
+        ]);
+        setProgress(68, 'Downloading WebAssembly Engine', 'Loaded 40.1 MB compressed Georgia Tech campus pack');
+
+        let wasmBytes = await fetchWithProgress('/sm64coopdx.wasm', 68, 22, 'Downloading WebAssembly Engine');
+        setProgress(91, 'Compiling sm64coopdx WebAssembly', 'Downloaded sm64coopdx WebAssembly binary');
+
+        window.Module = {
+          canvas: canvas,
+          wasmBinary: wasmBytes,
+          arguments: ['--skip-update-check'],
+          preRun: [function() {
+            wasmBytes = null;
+            const FS = window.Module.FS;
+            for (const dir of ['/assets', '/lang', '/mods', '/dynos', '/palettes']) {
+              try { FS.mkdir(dir); } catch (_) {}
+            }
+            FS.writeFile('/baserom.us.z64', romBytes);
+            FS.writeFile('/assets/gt_campus_custom.bin', campusBytes);
+            if (langBytes) {
+              FS.writeFile('/lang/English.ini', new Uint8Array(langBytes));
+            }
+            romBytes = null;
+            campusBytes = null;
+            langBytes = null;
+            setProgress(95, 'Unpacking 3.37M campus triangles & 758k colliders');
+          }],
+          onRuntimeInitialized: function() {
+            setProgress(98, 'Spawning Mario on Tech Green...', 'Engine initialized — building WebGL campus chunks');
+            reportClient('runtime_initialized', 'ok');
+
+            let bootDismissed = false;
+            const waitFirstFrame = setInterval(() => {
+              const M = window.Module;
+              if (hasFatalError) {
+                clearInterval(waitFirstFrame);
+                return;
+              }
+              if (M && typeof M._gt_campus_is_rendered === 'function' && M._gt_campus_is_rendered() === 1) {
+                clearInterval(waitFirstFrame);
+                if (!bootDismissed) {
+                  bootDismissed = true;
+                  setProgress(100, 'Welcome to Georgia Tech!', 'First 3D campus frame rendered!');
+                  reportClient('first_frame_rendered', 'ok');
+                  setTimeout(() => {
+                    if (!hasFatalError) {
+                      bootEl.classList.add('done');
+                      canvas.focus();
+                    }
+                  }, 150);
+                }
+              }
+            }, 60);
+
+            // Live Campus Location & Coordinate HUD updater
+            const zoneNameEl = document.getElementById('zone-name');
+            const zoneCoordsEl = document.getElementById('zone-coords');
+            setInterval(() => {
+              const M = window.Module;
+              if (!M || !M._gt_campus_get_zone_js) return;
+              try {
+                const ptr = M._gt_campus_get_zone_js();
+                if (ptr) zoneNameEl.textContent = M.UTF8ToString(ptr);
+                const xm = M._gt_campus_get_mario_x_meters();
+                const zm = M._gt_campus_get_mario_z_meters();
+                const ew = xm >= 0 ? `${Math.round(xm)}m E` : `${Math.round(-xm)}m W`;
+                const ns = zm <= 0 ? `${Math.round(-zm)}m N` : `${Math.round(zm)}m S`;
+                zoneCoordsEl.textContent = `${ew} · ${ns}`;
+              } catch (_) {}
+            }, 250);
+          },
+          print: function(text) {
+            console.log('[sm64coopdx]', text);
+            if (String(text).includes('[GT Campus] Loaded')) {
+              reportClient('gt_campus_loaded', String(text));
+            }
+          },
+          printErr: function(text) {
+            console.warn('[sm64coopdx]', text);
+            if (String(text).includes('FATAL ERROR')) {
+              showFatal(String(text));
+            }
+          },
+        };
+
+        const script = document.createElement('script');
+        script.src = '/sm64coopdx.js';
+        script.onerror = () => showFatal('Failed to load /sm64coopdx.js');
+        document.body.appendChild(script);
+      } catch (e) {
+        console.error(e);
+        showFatal('Error: ' + e.message);
+      }
+    }
+
+    document.getElementById('rom-picker').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      document.getElementById('rom-fallback').style.display = 'none';
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      bootGame(bytes);
+    });
+
+    bootGame(null);
+  </script>
+</body>
+</html>

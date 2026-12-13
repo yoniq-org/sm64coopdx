@@ -44,7 +44,7 @@ extern Trajectory sThiTinyMetalBallTraj[];
 ////////////
 
 struct LevelValues gDefaultLevelValues = {
-    .fixCollisionBugs                 = FALSE,
+    .fixCollisionBugs                 = TRUE,
     .fixCollisionBugsRoundedCorners   = TRUE,
     .fixCollisionBugsFalseLedgeGrab   = TRUE,
     .fixCollisionBugsGroundPoundBonks = TRUE,
@@ -66,9 +66,9 @@ struct LevelValues gDefaultLevelValues = {
     .disableActs                      = FALSE,
     .bubbleOnDeathBarrierInCapStages  = FALSE,
     .entryLevel                       = LEVEL_CASTLE_GROUNDS,
-    .exitCastleLevel                  = LEVEL_CASTLE,
+    .exitCastleLevel                  = LEVEL_CASTLE_GROUNDS,
     .exitCastleArea                   = 1,
-    .exitCastleWarpNode               = 0x1F,
+    .exitCastleWarpNode               = 0x0A,
     .wingCapLookUpReq                 = 10,
     .skipCreditsAt                    = (LEVEL_MAX + 1),
     .pssSlideStarTime                 = 630,

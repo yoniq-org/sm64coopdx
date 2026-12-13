@@ -51,15 +51,28 @@
 
 # General project-specific ignores
 doxygen/doxygen/*
+/build/
 build/*
+build_*/
+/web/build/
+web/build/*
+/rom/*
+!/rom/README.md
 *.dump
 *.mio0
 *.z64
+*.n64
+*.v64
+*.rom
+*.wasm
+*.wasm.gz
 *.map
 *.sav
 .assets-local.txt
 sm64_save_file.bin
 sm64config.txt
+sm64config-backup.txt
+sm64coopdx.log
 
 # Assets. Generally ignored, but ones with "custom" in the name are fine.
 /levels/**/*.png

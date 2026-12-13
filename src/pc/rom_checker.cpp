@@ -59,17 +59,8 @@ static bool is_rom_valid(const std::string romPath) {
 
     for (VanillaMD5 *md5 = sVanillaMD5; md5->localizationName != NULL; md5++) {
         if (md5->md5 == ss.str()) {
-            std::string destPath = fs_get_write_path("") + std::string("baserom.") + md5->localizationName + ".z64";
-
-            // Copy the rom to the user path
-            if (romPath != destPath && !std::filesystem::exists(std::filesystem::path(destPath))) {
-                std::filesystem::copy_file(
-                    std::filesystem::path(romPath),
-                    std::filesystem::path(destPath)
-                );
-            }
-
-            snprintf(gRomFilename, SYS_MAX_PATH, "%s", destPath.c_str()); // Load the copied rom
+            // Use the ROM directly in place without copying it to the work or user directory
+            snprintf(gRomFilename, SYS_MAX_PATH, "%s", romPath.c_str());
             gRomIsValid = true;
             return true;
         }
@@ -78,10 +69,12 @@ static bool is_rom_valid(const std::string romPath) {
     return false;
 }
 
-inline static bool scan_path_for_rom(const char *dir) {
+inline static bool scan_path_for_rom(const char *dir, bool allowAnyFile = false) {
+    if (!dir || !dir[0] || !std::filesystem::exists(dir)) { return false; }
     for (const auto &entry: std::filesystem::directory_iterator(dir)) {
+        if (!entry.is_regular_file()) { continue; }
         std::string path = entry.path().generic_string();
-        if (path_ends_with(path.c_str(), ".z64")) {
+        if (allowAnyFile || path_ends_with(path.c_str(), ".z64") || path_ends_with(path.c_str(), ".rom")) {
             if (is_rom_valid(path)) { return true; }
         }
     }
@@ -94,6 +87,14 @@ void legacy_folder_handler(void) {
 }
 
 bool main_rom_handler(void) {
+    if (std::filesystem::exists("/baserom.us.z64") && is_rom_valid("/baserom.us.z64")) { return true; }
+    if (scan_path_for_rom("rom", true)) { return true; }
+    if (sys_exe_path_dir() && sys_exe_path_dir()[0]) {
+        std::string exeDir(sys_exe_path_dir());
+        if (scan_path_for_rom((exeDir + "/rom").c_str(), true)) { return true; }
+        if (scan_path_for_rom((exeDir + "/../../rom").c_str(), true)) { return true; }
+        if (scan_path_for_rom((exeDir + "/../../../rom").c_str(), true)) { return true; }
+    }
     if (scan_path_for_rom(fs_get_write_path(""))) { return true; }
     scan_path_for_rom(sys_exe_path_dir());
     return gRomIsValid;

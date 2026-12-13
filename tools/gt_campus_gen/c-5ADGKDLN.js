@@ -1,0 +1,1 @@
+import"./c-KX4LYW6S.js";import{b as e}from"./c-JPQCGHAY.js";var m={};e(m,{init:()=>n});async function n(t){let r=0,p=null;return{update(o){if(p)return p.update(o);t.state!=="play"||r<0||(r+=o)<2.5||!t.npcs?.traffic||!t.teamVehicles||(r=-1,import("./c-QXN4IJ47.js").catch(rbGone).then(i=>{p=i.create(t)}).catch(i=>{r=-60,console.warn("[gtpd]",i)}))}}}export{m as gtpd};

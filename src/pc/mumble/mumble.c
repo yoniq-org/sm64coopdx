@@ -29,6 +29,9 @@ s16 sPrevCheckLevel;
 s16 sPrevCheckArea;
 
 void mumble_init(void) {
+#ifdef __EMSCRIPTEN__
+    return;
+#else
 
 #ifdef _WIN32
 	HANDLE hMapObject = OpenFileMappingW(FILE_MAP_ALL_ACCESS, FALSE, L"MumbleLink");
@@ -69,6 +72,7 @@ void mumble_init(void) {
     mbstowcs(lm->identity, configPlayerName, 256);
 
     lm->context_len = 20;
+#endif
 }
 
 void mumble_update(void) {

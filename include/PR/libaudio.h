@@ -6,7 +6,13 @@
 typedef struct
 {
     u8 *offset;
+#ifdef __EMSCRIPTEN__
+    u32 _pad64_0;
+#endif
     s32 len;
+#ifdef __EMSCRIPTEN__
+    u32 _pad64_1;
+#endif
 #ifdef VERSION_SH
     s8 magic[2]; // tbl: 0x0204, otherwise: 0x0203
 
@@ -35,6 +41,9 @@ typedef struct
     s16 revision;
 #endif
     s16 seqCount;
+#ifdef __EMSCRIPTEN__
+    u32 _pad64_hdr;
+#endif
 #ifdef VERSION_SH
     s16 unk2;
     u8 *data;

@@ -27,9 +27,9 @@ void set_find_wall_direction(Vec3f dir, bool active, bool airborne) {
 }
 
 void closest_point_to_triangle(struct Surface* surf, Vec3f src, VEC_OUT Vec3f out) {
-    Vec3f v1; vec3s_to_vec3f(v1, surf->vertex1);
-    Vec3f v2; vec3s_to_vec3f(v2, surf->vertex2);
-    Vec3f v3; vec3s_to_vec3f(v3, surf->vertex3);
+    Vec3f v1; vec3i_to_vec3f(v1, surf->vertex1);
+    Vec3f v2; vec3i_to_vec3f(v2, surf->vertex2);
+    Vec3f v3; vec3i_to_vec3f(v3, surf->vertex3);
 
     Vec3f edge0; vec3f_dif(edge0, v2, v1);
     Vec3f edge1; vec3f_dif(edge1, v3, v1);
@@ -340,26 +340,24 @@ s32 f32_find_wall_collision(f32 *xPtr, f32 *yPtr, f32 *zPtr, f32 offsetY, f32 ra
  */
 s32 find_wall_collisions(struct WallCollisionData *colData) {
     struct SurfaceNode *node;
-    s16 cellX, cellZ;
+    s32 cellX, cellZ;
     s32 numCollisions = 0;
-    s16 x = colData->x;
-    s16 z = colData->z;
+    s32 x = (s32) colData->x;
+    s32 z = (s32) colData->z;
     f32 posX = colData->x;
     f32 posY = colData->y;
     f32 posZ = colData->z;
 
     colData->numWalls = 0;
 
-#if EXTENDED_BOUNDS_MODE != 3
     if (x <= -LEVEL_BOUNDARY_MAX || x >= LEVEL_BOUNDARY_MAX) {
         return numCollisions;
     }
     if (z <= -LEVEL_BOUNDARY_MAX || z >= LEVEL_BOUNDARY_MAX) {
         return numCollisions;
     }
-#endif
 
-    // World (level) consists of a 16x16 grid. Find where the collision is on
+    // World (level) consists of a grid. Find where the collision is on
     // the grid (round toward -inf)
     cellX = ((x + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
     cellZ = ((z + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
@@ -389,7 +387,7 @@ s32 find_wall_collisions(struct WallCollisionData *colData) {
  */
 static struct Surface *find_ceil_from_list(struct SurfaceNode *surfaceNode, s32 x, s32 y, s32 z, f32 *pheight) {
     register struct Surface *surf;
-    register s32 x1, z1, x2, z2, x3, z3;
+    register f32 x1, z1, x2, z2, x3, z3;
     struct Surface *ceil = NULL;
 
     ceil = NULL;
@@ -504,29 +502,24 @@ static struct Surface *find_ceil_from_list(struct SurfaceNode *surfaceNode, s32 
  * Find the lowest ceiling above a given position and return the height.
  */
 f32 find_ceil(f32 posX, f32 posY, f32 posZ, RET struct Surface **pceil) {
-    s16 cellZ, cellX;
+    s32 cellZ, cellX;
     struct Surface *ceil, *dynamicCeil;
     struct SurfaceNode *surfaceList;
     f32 height = gLevelValues.cellHeightLimit;
     f32 dynamicHeight = gLevelValues.cellHeightLimit;
-    s16 x, y, z;
+    s32 x, y, z;
 
-    //! (Parallel Universes) Because position is casted to an s16, reaching higher
-    // float locations  can return ceilings despite them not existing there.
-    //(Dynamic ceilings will unload due to the range.)
-    x = (s16) posX;
-    y = (s16) posY;
-    z = (s16) posZ;
+    x = (s32) posX;
+    y = (s32) posY;
+    z = (s32) posZ;
     *pceil = NULL;
 
-#if EXTENDED_BOUNDS_MODE != 3
     if (x <= -LEVEL_BOUNDARY_MAX || x >= LEVEL_BOUNDARY_MAX) {
         return height;
     }
     if (z <= -LEVEL_BOUNDARY_MAX || z >= LEVEL_BOUNDARY_MAX) {
         return height;
     }
-#endif
 
     // Each level is split into cells to limit load, find the appropriate cell.
     cellX = ((x + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
@@ -797,14 +790,17 @@ f32 unused_find_dynamic_floor(f32 xPos, f32 yPos, f32 zPos, struct Surface **pfl
     struct Surface *floor;
     f32 floorHeight = gLevelValues.floorLowerLimit;
 
-    // Would normally cause PUs, but dynamic floors unload at that range.
-    s16 x = (s16) xPos;
-    s16 y = (s16) yPos;
-    s16 z = (s16) zPos;
+    s32 x = (s32) xPos;
+    s32 y = (s32) yPos;
+    s32 z = (s32) zPos;
+    if (x <= -LEVEL_BOUNDARY_MAX || x >= LEVEL_BOUNDARY_MAX || z <= -LEVEL_BOUNDARY_MAX || z >= LEVEL_BOUNDARY_MAX) {
+        *pfloor = NULL;
+        return floorHeight;
+    }
 
     // Each level is split into cells to limit load, find the appropriate cell.
-    s16 cellX = ((x + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
-    s16 cellZ = ((z + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
+    s32 cellX = ((x + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
+    s32 cellZ = ((z + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
 
     surfaceList = gDynamicSurfacePartition[cellZ][cellX][SPATIAL_PARTITION_FLOORS].next;
     floor = find_floor_from_list(surfaceList, x, y, z, &floorHeight);
@@ -818,7 +814,7 @@ f32 unused_find_dynamic_floor(f32 xPos, f32 yPos, f32 zPos, struct Surface **pfl
  * Find the highest floor under a given position and return the height.
  */
 f32 find_floor(f32 xPos, f32 yPos, f32 zPos, RET struct Surface **pfloor) {
-    s16 cellZ, cellX;
+    s32 cellZ, cellX;
 
     struct Surface *floor, *dynamicFloor;
     struct SurfaceNode *surfaceList;
@@ -826,23 +822,18 @@ f32 find_floor(f32 xPos, f32 yPos, f32 zPos, RET struct Surface **pfloor) {
     f32 height = gLevelValues.floorLowerLimit;
     f32 dynamicHeight = gLevelValues.floorLowerLimit;
 
-    //! (Parallel Universes) Because position is casted to an s16, reaching higher
-    // float locations  can return floors despite them not existing there.
-    //(Dynamic floors will unload due to the range.)
-    s16 x = (s16) xPos;
-    s16 y = (s16) yPos;
-    s16 z = (s16) zPos;
+    s32 x = (s32) xPos;
+    s32 y = (s32) yPos;
+    s32 z = (s32) zPos;
 
     *pfloor = NULL;
 
-#if EXTENDED_BOUNDS_MODE != 3
     if (x <= -LEVEL_BOUNDARY_MAX || x >= LEVEL_BOUNDARY_MAX) {
         return height;
     }
     if (z <= -LEVEL_BOUNDARY_MAX || z >= LEVEL_BOUNDARY_MAX) {
         return height;
     }
-#endif
 
     // Each level is split into cells to limit load, find the appropriate cell.
     cellX = ((x + LEVEL_BOUNDARY_MAX) / CELL_SIZE) & NUM_CELLS_INDEX;
@@ -900,11 +891,16 @@ f32 find_floor(f32 xPos, f32 yPos, f32 zPos, RET struct Surface **pfloor) {
  * Finds the height of water at a given location.
  */
 f32 find_water_level(f32 x, f32 z) {
+    extern bool gt_campus_find_water_level(f32 x, f32 z, f32 *outWaterLevel);
     s32 i;
     s32 numRegions;
     s16 val;
     f32 loX, hiX, loZ, hiZ;
     f32 waterLevel = gLevelValues.floorLowerLimit;
+    if (gt_campus_find_water_level(x, z, &waterLevel)) {
+        smlua_call_event_hooks(HOOK_ON_FIND_WATER_LEVEL, x, z, &waterLevel);
+        return waterLevel;
+    }
     if (!gEnvironmentRegions) { return waterLevel; }
     s16 *p = gEnvironmentRegions;
 
@@ -1105,9 +1101,9 @@ s32 ray_surface_intersect(Vec3f orig, Vec3f dir, f32 dir_length, struct Surface 
     Vec3f add_dir;
 
     // Get surface normal and some other stuff
-    vec3s_to_vec3f(v0, surface->vertex1);
-    vec3s_to_vec3f(v1, surface->vertex2);
-    vec3s_to_vec3f(v2, surface->vertex3);
+    vec3i_to_vec3f(v0, surface->vertex1);
+    vec3i_to_vec3f(v1, surface->vertex2);
+    vec3i_to_vec3f(v2, surface->vertex3);
 
     vec3f_dif(e1, v1, v0);
     vec3f_dif(e2, v2, v0);
@@ -1188,7 +1184,7 @@ void find_surface_on_ray_list(struct SurfaceNode *list, Vec3f orig, Vec3f dir, f
 }
 
 
-void find_surface_on_ray_cell(s16 cellX, s16 cellZ, Vec3f orig, Vec3f normalized_dir, f32 dir_length, struct Surface **hit_surface, Vec3f hit_pos, f32 *max_length)
+void find_surface_on_ray_cell(s32 cellX, s32 cellZ, Vec3f orig, Vec3f normalized_dir, f32 dir_length, struct Surface **hit_surface, Vec3f hit_pos, f32 *max_length)
 {
     // Skip if OOB
     if (cellX >= 0 && cellX < NUM_CELLS && cellZ >= 0 && cellZ < NUM_CELLS)
@@ -1211,7 +1207,7 @@ void find_surface_on_ray_cell(s16 cellX, s16 cellZ, Vec3f orig, Vec3f normalized
 
 void find_surface_on_ray(Vec3f orig, Vec3f dir, struct Surface **hit_surface, Vec3f hit_pos, f32 precision) {
     f32 max_length;
-    s16 cellZ, cellX;
+    s32 cellZ, cellX;
     f32 fCellZ, fCellX;
     f32 dir_length;
     Vec3f normalized_dir;
@@ -1231,8 +1227,8 @@ void find_surface_on_ray(Vec3f orig, Vec3f dir, struct Surface **hit_surface, Ve
     // Get our cell coordinate
     fCellX = (orig[0] + LEVEL_BOUNDARY_MAX) / CELL_SIZE;
     fCellZ = (orig[2] + LEVEL_BOUNDARY_MAX) / CELL_SIZE;
-    cellX = (s16)fCellX;
-    cellZ = (s16)fCellZ;
+    cellX = (s32)fCellX;
+    cellZ = (s32)fCellZ;
 
     // Don't do DDA if straight down
     if (normalized_dir[1] >= 1.0f || normalized_dir[1] <= -1.0f)
@@ -1258,8 +1254,8 @@ void find_surface_on_ray(Vec3f orig, Vec3f dir, struct Surface **hit_surface, Ve
         // Move cell coordinate
         fCellX += dx;
         fCellZ += dz;
-        cellX = (s16)fCellX;
-        cellZ = (s16)fCellZ;
+        cellX = (s32)fCellX;
+        cellZ = (s32)fCellZ;
     }
 
     smlua_call_event_hooks(HOOK_ON_FIND_SURFACE_ON_RAY, orig, dir, hit_surface, hit_pos);

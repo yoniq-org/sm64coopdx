@@ -4664,13 +4664,13 @@ s32 calc_avoid_yaw(s16 yawFromMario, s16 wallYaw) {
  */
 s32 is_surf_within_bounding_box(struct Surface *surf, f32 xMax, f32 yMax, f32 zMax) {
     // Surface vertex coordinates
-    Vec3s sx;
-    Vec3s sy;
-    Vec3s sz;
+    Vec3i sx;
+    Vec3i sy;
+    Vec3i sz;
     // Max delta between x, y, and z
-    s16 dxMax = 0;
-    s16 dyMax = 0;
-    s16 dzMax = 0;
+    f32 dxMax = 0;
+    f32 dyMax = 0;
+    f32 dzMax = 0;
     // Current deltas between x, y, and z
     f32 dx;
     f32 dy;

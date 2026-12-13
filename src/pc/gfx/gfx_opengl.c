@@ -80,8 +80,10 @@ static void gfx_opengl_vertex_array_set_attribs(struct ShaderProgram *prg) {
     size_t pos = 0;
 
     for (int i = 0; i < prg->num_attribs; i++) {
-        glEnableVertexAttribArray(prg->attrib_locations[i]);
-        glVertexAttribPointer(prg->attrib_locations[i], prg->attrib_sizes[i], GL_FLOAT, GL_FALSE, num_floats * sizeof(float), (void *) (pos * sizeof(float)));
+        if (prg->attrib_locations[i] >= 0) {
+            glEnableVertexAttribArray(prg->attrib_locations[i]);
+            glVertexAttribPointer(prg->attrib_locations[i], prg->attrib_sizes[i], GL_FLOAT, GL_FALSE, num_floats * sizeof(float), (void *) (pos * sizeof(float)));
+        }
         pos += prg->attrib_sizes[i];
     }
 }
@@ -106,8 +108,11 @@ static inline void gfx_opengl_set_texture_uniforms(struct ShaderProgram *prg, co
 
 static void gfx_opengl_unload_shader(struct ShaderProgram *old_prg) {
     if (old_prg != NULL) {
-        for (int i = 0; i < old_prg->num_attribs; i++)
-            glDisableVertexAttribArray(old_prg->attrib_locations[i]);
+        for (int i = 0; i < old_prg->num_attribs; i++) {
+            if (old_prg->attrib_locations[i] >= 0) {
+                glDisableVertexAttribArray(old_prg->attrib_locations[i]);
+            }
+        }
         if (old_prg == opengl_prg)
             opengl_prg = NULL;
     } else {
@@ -356,8 +361,8 @@ static struct ShaderProgram *gfx_opengl_create_and_load_new_shader(struct ColorC
         append_line(fs_buf, &fs_len, "    vec4 c2 = TEX_OFFSET(vec2(offset.x, offset.y - sign(offset.y)));");
         append_line(fs_buf, &fs_len, "    return c0 + abs(offset.x)*(c1-c0) + abs(offset.y)*(c2-c0);");
         append_line(fs_buf, &fs_len, "}");
-        append_line(fs_buf, &fs_len, "vec4 sampleTex(in sampler2D tex, in vec2 uv, in vec2 texSize, in bool dofilter, in int filter) {");
-        append_line(fs_buf, &fs_len, "    if (dofilter && filter == 2)");
+        append_line(fs_buf, &fs_len, "vec4 sampleTex(in sampler2D tex, in vec2 uv, in vec2 texSize, in bool dofilter, in int filterMode) {");
+        append_line(fs_buf, &fs_len, "    if (dofilter && filterMode == 2)");
         append_line(fs_buf, &fs_len, "        return filter3point(tex, uv, texSize);");
         append_line(fs_buf, &fs_len, "    else");
         append_line(fs_buf, &fs_len, "        return texture2D(tex, uv);");
@@ -506,7 +511,7 @@ static struct ShaderProgram *gfx_opengl_create_and_load_new_shader(struct ColorC
 
         // exposure
         append_line(fs_buf, &fs_len, "if (uShaderFlags[4] == 1) {");
-        append_line(fs_buf, &fs_len, "texel.rgb = texel.rgb + (uShaderFlagValues[4] - 2) * texel.rgb + texel.rgb;");
+        append_line(fs_buf, &fs_len, "texel.rgb = texel.rgb + (uShaderFlagValues[4] - 2.0) * texel.rgb + texel.rgb;");
         append_line(fs_buf, &fs_len, "}");
 
         // dithering
@@ -516,7 +521,7 @@ static struct ShaderProgram *gfx_opengl_create_and_load_new_shader(struct ColorC
 
         // posterization
         append_line(fs_buf, &fs_len, "if (uShaderFlags[6] == 1) {");
-        append_line(fs_buf, &fs_len, "int levels = int(max(1.0, uShaderFlagValues[6]));");
+        append_line(fs_buf, &fs_len, "float levels = floor(max(1.0, uShaderFlagValues[6]));");
         append_line(fs_buf, &fs_len, "texel.rgb = floor(texel.rgb * levels) / levels;");
         append_line(fs_buf, &fs_len, "}");
 
@@ -590,6 +595,7 @@ static struct ShaderProgram *gfx_opengl_create_and_load_new_shader(struct ColorC
     GLuint shader_program = glCreateProgram();
     glAttachShader(shader_program, vertex_shader);
     glAttachShader(shader_program, fragment_shader);
+    glBindAttribLocation(shader_program, 0, "aVtxPos");
     glLinkProgram(shader_program);
 
     size_t cnt = 0;
@@ -807,6 +813,16 @@ static inline bool gl_get_version(int *major, int *minor, bool *is_es) {
     } else if (!strncmp(vstr, "OpenGL ES-CM ", 13)) {
         vstr += 13;
         *is_es = true;
+    } else if (!strncmp(vstr, "WebGL ", 6)) {
+        vstr += 6;
+        *is_es = true;
+        if (sscanf(vstr, "%d.%d", major, minor) == 2) {
+            if (*major < 2) *major = 2;
+            return true;
+        }
+        *major = 2;
+        *minor = 0;
+        return true;
     }
 
     return (sscanf(vstr, "%d.%d", major, minor) == 2);
@@ -835,10 +851,12 @@ static void gfx_opengl_init(void) {
 
     glBindBuffer(GL_ARRAY_BUFFER, opengl_vbo);
 
+#ifndef USE_GLES
     if (vmajor >= 3 && !is_es) {
         glGenVertexArrays(1, &opengl_vao);
         glBindVertexArray(opengl_vao);
     }
+#endif
 
     glDepthFunc(GL_LEQUAL);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);

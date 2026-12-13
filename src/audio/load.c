@@ -1067,6 +1067,27 @@ void patch_audio_bank(struct AudioBank *mem, u8 *offset, u32 numInstruments, u32
 #define PATCH(x, base) (patched = BASE_OFFSET(x, base))
 #define PATCH_MEM(x) x = PATCH(x, mem)
 
+#ifdef __EMSCRIPTEN__
+    // Compact 64-bit serialized pointer tables in sound_data.ctl into 32-bit wasm32 pointer tables in-place
+    {
+        u64 *raw64 = (u64 *)mem;
+        u64 drumTableOff = raw64[0];
+        mem->drums = (struct Drum **)(uintptr_t)drumTableOff;
+        for (u32 k = 0; k < numInstruments; k++) {
+            u64 ioff = raw64[1 + k];
+            mem->instruments[k] = (struct Instrument *)(uintptr_t)ioff;
+        }
+        if (drumTableOff != 0 && numDrums > 0) {
+            u64 *rawDrums64 = (u64 *)((u8 *)mem + (uintptr_t)drumTableOff);
+            struct Drum **drums32 = (struct Drum **)((u8 *)mem + (uintptr_t)drumTableOff);
+            for (u32 k = 0; k < numDrums; k++) {
+                u64 doff = rawDrums64[k];
+                drums32[k] = (struct Drum *)(uintptr_t)doff;
+            }
+        }
+    }
+#endif
+
 #if defined(VERSION_SH)
     numDrums2 = gCtlEntries[bankId].numDrums;
     numInstruments2 = gCtlEntries[bankId].numInstruments;

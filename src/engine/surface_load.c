@@ -179,13 +179,13 @@ static void clear_static_surfaces(void) {
  * @param cellZ The Z position of the cell in which the surface resides
  * @param surface The surface to add
  */
-static void add_surface_to_cell(s16 cellX, s16 cellZ, struct Surface *surface) {
+static void add_surface_to_cell(s32 cellX, s32 cellZ, struct Surface *surface) {
     struct SurfaceNode *newNode = alloc_surface_node(surface->poolType);
     if (newNode == NULL) { return; }
     struct SurfaceNode *list;
-    s16 surfacePriority;
-    s16 priority;
-    s16 sortDir;
+    s32 surfacePriority;
+    s32 priority;
+    s32 sortDir;
     s16 listIndex;
 
     if (surface->normal.y > gLevelValues.floorNormalMinY) {
@@ -255,8 +255,8 @@ static void add_surface_to_cell(s16 cellX, s16 cellZ, struct Surface *surface) {
  * time). This function determines the lower cell for a given x/z position.
  * @param coord The coordinate to test
  */
-static s16 lower_cell_index(s32 coord) {
-    s16 index;
+static s32 lower_cell_index(s32 coord) {
+    s32 index;
 
     // Move from range [-0x2000, 0x2000) to [0, 0x4000)
     coord += LEVEL_BOUNDARY_MAX;
@@ -287,8 +287,8 @@ static s16 lower_cell_index(s32 coord) {
  * time). This function determines the upper cell for a given x/z position.
  * @param coord The coordinate to test
  */
-static s16 upper_cell_index(s32 coord) {
-    s16 index;
+static s32 upper_cell_index(s32 coord) {
+    s32 index;
 
     // Move from range [-0x2000, 0x2000) to [0, 0x4000)
     coord += LEVEL_BOUNDARY_MAX;
@@ -321,12 +321,11 @@ static s16 upper_cell_index(s32 coord) {
  * @param surface The surface to add
  */
 void add_surface(struct Surface *surface) {
-    // minY/maxY maybe? s32 instead of s16, though.
-    s16 minX, minZ, maxX, maxZ;
+    s32 minX, minZ, maxX, maxZ;
 
-    s16 minCellX, minCellZ, maxCellX, maxCellZ;
+    s32 minCellX, minCellZ, maxCellX, maxCellZ;
 
-    s16 cellZ, cellX;
+    s32 cellZ, cellX;
 
     if (!sSkipAddSurfaceHook) {
         smlua_call_event_hooks(HOOK_ON_ADD_SURFACE, surface, surface->poolType == SURFACE_POOL_DYNAMIC);
@@ -550,9 +549,9 @@ static struct Surface *read_surface_data(s16 *vertexData, s16 **vertexIndices, s
     surface = alloc_surface(poolType);
     if (surface == NULL) { return NULL; }
 
-    vec3s_copy(surface->prevVertex1, surface->vertex1);
-    vec3s_copy(surface->prevVertex2, surface->vertex2);
-    vec3s_copy(surface->prevVertex3, surface->vertex3);
+    vec3i_copy(surface->prevVertex1, surface->vertex1);
+    vec3i_copy(surface->prevVertex2, surface->vertex2);
+    vec3i_copy(surface->prevVertex3, surface->vertex3);
     surface->modifiedTimestamp = gGlobalTimer;
 
     surface->vertex1[0] = x1;
@@ -824,6 +823,9 @@ void load_area_terrain(s16 index, s16 *data, s8 *surfaceRooms, s16 *macroObjects
             spawn_macro_objects(index, macroObjects);
         }
     }
+
+    extern void gt_campus_populate_collision(void);
+    gt_campus_populate_collision();
 
     gNumStaticSurfaceNodes = gSurfaceNodesAllocated;
     gNumStaticSurfaces = gSurfacesAllocated;

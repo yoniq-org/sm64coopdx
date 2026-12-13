@@ -68,6 +68,10 @@
 #include <windows.h>
 #endif
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 #include <SDL2/SDL.h>
 
 extern Vp gViewportFullscreen;
@@ -396,6 +400,55 @@ void produce_one_frame(void) {
     CTX_EXTENT(CTX_RENDER, produce_interpolation_frames_and_delay);
 }
 
+#ifdef __EMSCRIPTEN__
+static f64 sEmNextLogicTime = 0.0;
+static f64 sEmLastLogicStart = 0.0;
+
+static void em_main_loop_tick(void) {
+    gWindowApi->handle_events();
+
+    f64 now = clock_elapsed_f64();
+    if (sEmNextLogicTime == 0.0 || now > sEmNextLogicTime + 0.25) {
+        sEmNextLogicTime = now;
+    }
+
+    int steps = 0;
+    while ((now >= sEmNextLogicTime || gGfxSPTask == NULL) && steps < 2) {
+        sEmLastLogicStart = sEmNextLogicTime;
+        sEmNextLogicTime += sFrameTime;
+
+        network_update();
+        patch_interpolations_before();
+        game_loop_one_iteration();
+        smlua_update();
+        if (gAudioThread.state == INVALID) {
+            buffer_audio();
+        }
+        steps++;
+        now = clock_elapsed_f64();
+    }
+
+    if (gGfxSPTask != NULL) {
+        f32 delta = clamp((f32)((now - sEmLastLogicStart) / sFrameTime), 0.0f, 1.0f);
+        gRenderingInterpolated = true;
+        gFramePercentage = delta;
+        gRenderingDelta = delta;
+
+        gfx_start_frame();
+        if (!gSkipInterpolationTitleScreen) { patch_interpolations(delta); }
+        send_display_list(gGfxSPTask);
+        gfx_end_frame_render();
+        gfx_display_frame();
+
+        gRenderingInterpolated = false;
+        sDrawnFrames++;
+        if (now >= sFpsTimeLast + 1.0) {
+            compute_fps(now);
+        }
+    }
+}
+#endif
+
 // used for rendering 2D scenes fullscreen like the loading or crash screens
 void produce_one_dummy_frame(void (*callback)(), u8 clearColorR, u8 clearColorG, u8 clearColorB) {
     // measure frame start time
@@ -552,6 +605,7 @@ int main(int argc, char *argv[]) {
 
     // start the thread for setting up the game
     bool threadSuccess = false;
+#ifndef __EMSCRIPTEN__
     if (!gCLIOpts.hideLoadingScreen && !gCLIOpts.headless) {
         if (init_thread_handle(&gLoadingThread, main_game_init, NULL, NULL, 0) == 0) {
             render_loading_screen(); // render the loading screen while the game is setup
@@ -559,6 +613,7 @@ int main(int argc, char *argv[]) {
             destroy_mutex(&gLoadingThread);
         }
     }
+#endif
     if (!threadSuccess) {
         main_game_init(NULL); // failsafe incase threading doesn't work
     }
@@ -607,9 +662,19 @@ int main(int argc, char *argv[]) {
         extern void djui_panel_do_host(bool reconnecting, bool playSound);
         djui_panel_do_host(NULL, false);
     } else {
-        network_init(NT_NONE, false);
+        // Auto-host the single Georgia Tech Campus level immediately on startup!
+        configNetworkSystem = NS_SOCKET;
+        configAmountOfPlayers = 1;
+        static struct Object sHackyObjectHost = { 0 };
+        gMarioStates[0].marioObj = &sHackyObjectHost;
+        extern void djui_panel_do_host(bool reconnecting, bool playSound);
+        djui_panel_do_host(false, true);
     }
 
+#ifdef __EMSCRIPTEN__
+    emscripten_set_main_loop(em_main_loop_tick, 0, 1);
+    return 0;
+#else
     // main loop
     while (true) {
         debug_context_reset();
@@ -632,4 +697,5 @@ int main(int argc, char *argv[]) {
     }
 
     return 0;
+#endif
 }

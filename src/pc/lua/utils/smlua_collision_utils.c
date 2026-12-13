@@ -293,12 +293,12 @@ struct Surface* smlua_collision_add_surface(bool dynamic, s16 surfaceType, Vec3s
     }
 
     // Set vertices (prevVertex = vertex for first frame)
-    vec3s_copy(surface->vertex1, vertex1);
-    vec3s_copy(surface->vertex2, vertex2);
-    vec3s_copy(surface->vertex3, vertex3);
-    vec3s_copy(surface->prevVertex1, vertex1);
-    vec3s_copy(surface->prevVertex2, vertex2);
-    vec3s_copy(surface->prevVertex3, vertex3);
+    vec3s_to_vec3i(surface->vertex1, vertex1);
+    vec3s_to_vec3i(surface->vertex2, vertex2);
+    vec3s_to_vec3i(surface->vertex3, vertex3);
+    vec3s_to_vec3i(surface->prevVertex1, vertex1);
+    vec3s_to_vec3i(surface->prevVertex2, vertex2);
+    vec3s_to_vec3i(surface->prevVertex3, vertex3);
     surface->modifiedTimestamp = gGlobalTimer;
 
     // Set surface properties
@@ -352,14 +352,14 @@ void smlua_collision_move_surface(struct Surface *surface, Vec3s vertex1, Vec3s 
     }
 
     // Update previous vertices for interpolation
-    vec3s_copy(surface->prevVertex1, surface->vertex1);
-    vec3s_copy(surface->prevVertex2, surface->vertex2);
-    vec3s_copy(surface->prevVertex3, surface->vertex3);
+    vec3i_copy(surface->prevVertex1, surface->vertex1);
+    vec3i_copy(surface->prevVertex2, surface->vertex2);
+    vec3i_copy(surface->prevVertex3, surface->vertex3);
 
     // Set new vertices
-    vec3s_copy(surface->vertex1, vertex1);
-    vec3s_copy(surface->vertex2, vertex2);
-    vec3s_copy(surface->vertex3, vertex3);
+    vec3s_to_vec3i(surface->vertex1, vertex1);
+    vec3s_to_vec3i(surface->vertex2, vertex2);
+    vec3s_to_vec3i(surface->vertex3, vertex3);
     surface->modifiedTimestamp = gGlobalTimer;
 
     // Clear X_PROJECTION flag so add_surface can re-evaluate it

@@ -29,6 +29,9 @@
 
 #include <stdio.h>
 #include <unistd.h>
+#ifdef __EMSCRIPTEN__
+#include <emscripten/html5.h>
+#endif
 
 #include "gfx_window_manager_api.h"
 #include "gfx_screen_config.h"
@@ -68,7 +71,11 @@ static void (*m_scroll)(float, float) = NULL;
 #define IS_FULLSCREEN() ((SDL_GetWindowFlags(wnd) & SDL_WINDOW_FULLSCREEN_DESKTOP) != 0)
 
 static inline void gfx_sdl_set_vsync(const bool enabled) {
+#ifdef __EMSCRIPTEN__
+    (void)enabled;
+#else
     SDL_GL_SetSwapInterval(enabled);
+#endif
 }
 
 static void gfx_sdl_set_fullscreen(void) {
@@ -104,6 +111,16 @@ static void gfx_sdl_reset_dimension_and_pos(void) {
     int xpos = (configWindow.x == WAPI_WIN_CENTERPOS) ? SDL_WINDOWPOS_CENTERED : configWindow.x;
     int ypos = (configWindow.y == WAPI_WIN_CENTERPOS) ? SDL_WINDOWPOS_CENTERED : configWindow.y;
 
+#ifdef __EMSCRIPTEN__
+    {
+        double cssW = 0.0, cssH = 0.0;
+        if (emscripten_get_element_css_size("#canvas", &cssW, &cssH) == EMSCRIPTEN_RESULT_SUCCESS && cssW > 64.0 && cssH > 64.0) {
+            configWindow.w = (unsigned int)cssW;
+            configWindow.h = (unsigned int)cssH;
+        }
+    }
+#endif
+
     SDL_SetWindowSize(wnd, configWindow.w, configWindow.h);
     SDL_SetWindowPosition(wnd, xpos, ypos);
     // in case vsync changed
@@ -129,7 +146,11 @@ static void gfx_sdl_init(const char *window_title) {
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 
-#ifdef USE_GLES
+#ifdef __EMSCRIPTEN__
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+#elif defined(USE_GLES)
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);  // These attributes allow for hardware acceleration on RPis.
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
@@ -138,12 +159,30 @@ static void gfx_sdl_init(const char *window_title) {
     int xpos = (configWindow.x == WAPI_WIN_CENTERPOS) ? SDL_WINDOWPOS_CENTERED : configWindow.x;
     int ypos = (configWindow.y == WAPI_WIN_CENTERPOS) ? SDL_WINDOWPOS_CENTERED : configWindow.y;
 
+#ifdef __EMSCRIPTEN__
+    {
+        double cssW = 0.0, cssH = 0.0;
+        if (emscripten_get_element_css_size("#canvas", &cssW, &cssH) == EMSCRIPTEN_RESULT_SUCCESS && cssW > 64.0 && cssH > 64.0) {
+            configWindow.w = (unsigned int)cssW;
+            configWindow.h = (unsigned int)cssH;
+        }
+    }
+#endif
+
     wnd = SDL_CreateWindow(
         window_title,
         xpos, ypos, configWindow.w, configWindow.h,
         SDL_WINDOW_OPENGL | SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE
     );
     ctx = SDL_GL_CreateContext(wnd);
+#ifdef __EMSCRIPTEN__
+    if (!ctx) {
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+        ctx = SDL_GL_CreateContext(wnd);
+    }
+#endif
 
     gfx_sdl_set_vsync(configWindow.vsync);
 
@@ -195,6 +234,19 @@ static void gfx_sdl_main_loop(void (*run_one_game_iter)(void)) {
 
 static void gfx_sdl_get_dimensions(uint32_t *width, uint32_t *height) {
     int w, h;
+#ifdef __EMSCRIPTEN__
+    double cssW = 0.0, cssH = 0.0;
+    if (emscripten_get_element_css_size("#canvas", &cssW, &cssH) == EMSCRIPTEN_RESULT_SUCCESS && cssW > 64.0 && cssH > 64.0) {
+        int targetW = (int)cssW;
+        int targetH = (int)cssH;
+        SDL_GetWindowSize(wnd, &w, &h);
+        if (w != targetW || h != targetH) {
+            SDL_SetWindowSize(wnd, targetW, targetH);
+            configWindow.w = (unsigned int)targetW;
+            configWindow.h = (unsigned int)targetH;
+        }
+    }
+#endif
     SDL_GetWindowSize(wnd, &w, &h);
     if (width) *width = w;
     if (height) *height = h;
@@ -350,7 +402,11 @@ static void gfx_sdl_shutdown(void) {
 }
 
 static bool gfx_sdl_has_focus(void) {
+#ifdef __EMSCRIPTEN__
+    return true;
+#else
     return (SDL_GetWindowFlags(wnd) & SDL_WINDOW_INPUT_FOCUS);
+#endif
 }
 
 static void gfx_sdl_start_text_input(void) { SDL_StartTextInput(); }
