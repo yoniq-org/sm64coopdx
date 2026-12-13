@@ -1,0 +1,44 @@
+# Generated game, local dependencies and temporary files.
+/build/
+/.work/
+/node_modules/
+/out/gt-campus-mod.zip
+__pycache__/
+*.pyc
+
+# In the source asset directories, .obj meshes and .map files are inputs.
+!/assets/**/*.obj
+!/assets/**/*.map
+!/geo/**/*.obj
+!/geo/**/*.map
+!/gt-simulator/**/*.obj
+!/gt-simulator/**/*.map
+
+# Also protect local game outputs when applying the web source archive to
+# an upstream checkout without the repository's additional ignore rules.
+*.[zZvVnN]64
+*.[rR][oO][mM]
+*.[wW][aA][sS][mM]
+*.[wW][aA][sS][mM].*
+coop.mjs
+coop.mjs.*
+rom.c
+rom.c.*
+actor.bin
+actor.bin.*
+hud.bin
+hud.bin.*
+gSoundData*.bin*
+gMusicData.bin*
+gBankSetsData.bin*
+[mM]ario*.png
+*.m64
+*.aiff
+*.aifc
+*.rgba16.png
+*.rgba32.png
+*.ia4.png
+*.ia8.png
+*.ia16.png
+*.ci4.png
+*.ci8.png

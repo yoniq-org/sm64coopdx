@@ -4,6 +4,10 @@ sm64coopdx is an online multiplayer project for the Super Mario 64 PC port that 
 
 Feel free to report bugs or contribute to the project.
 
+## Georgia Tech web level
+
+See [the web build and play guide](web/README.md#build-and-serve) for the single-player Georgia Tech campus. The map data and server are included. Supply your own verified US ROM in `rom/` and run `./web/build.sh serve`.
+
 ## Initial Goal (Accomplished)
 Create a mod for the PC port where multiple people can play together online.
 

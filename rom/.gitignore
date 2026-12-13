@@ -1,0 +1,3 @@
+# Keep this directory in a fresh checkout. A ROM may have any filename.
+*
+!/.gitignore

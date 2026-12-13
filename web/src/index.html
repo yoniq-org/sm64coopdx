@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#112c4d">
+  <title>Super Mario 64 • Georgia Tech</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas id="game" tabindex="0" aria-label="Explore the Georgia Tech campus"></canvas>
+  <div id="hud" hidden>
+    <div id="counter" aria-live="polite">
+      <canvas id="coins" width="212" height="48" aria-label="0 coins"></canvas>
+      <canvas id="stars" width="212" height="48" aria-label="0 stars"></canvas>
+    </div>
+    <div id="tools">
+      <button id="sound" class="circle" aria-label="Mute sound" title="Sound (V)"></button>
+      <button id="fullscreen" class="circle" aria-label="Enter fullscreen" title="Fullscreen"></button>
+      <button id="pause" class="circle" aria-label="Pause and view controls" title="Pause (Esc)"></button>
+    </div>
+    <button id="radar" aria-label="Open campus map" title="Campus map (M)">
+      <span class="disc">
+        <canvas id="mini" width="348" height="348"></canvas>
+        <span class="north">N</span>
+        <span class="map-key"><kbd>M</kbd><span id="map-glyph"></span></span>
+      </span>
+      <span id="location">Tech Tower</span>
+      <span id="bearing" hidden><i data-icon="arrow"></i><span id="distance"></span></span>
+    </button>
+    <div id="hints">
+      <span><kbd>WASD</kbd> Move</span>
+      <span><kbd>Space</kbd> Jump</span>
+      <span><kbd>X</kbd> Dive</span>
+      <span><kbd>F</kbd> Fly</span>
+      <span><kbd>M</kbd> Map</span>
+    </div>
+    <div id="flight" hidden>
+      <span class="wing"></span><strong>Wing Cap</strong>
+      <span class="keys"><kbd>S</kbd> Climb <kbd>W</kbd> Dive <kbd>F</kbd> Boost <kbd>Z</kbd> Land</span>
+      <span class="touch-help">Pull back to climb</span>
+    </div>
+    <div id="toast" role="status" hidden></div>
+    <div id="touch">
+      <div id="stick" aria-label="Move"><span id="thumb"></span></div>
+      <button data-action="jump" aria-label="Jump">A</button>
+      <button data-action="dive" aria-label="Dive or punch">B</button>
+      <button data-action="crouch" aria-label="Crouch or ground pound">Z</button>
+      <button data-action="fly" aria-label="Wing Cap" class="wing"></button>
+    </div>
+  </div>
+  <div id="source"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href="https://ramblin-ten.vercel.app/" target="_blank" rel="noreferrer">GT Simulator</a></div>
+
+  <div id="menu" class="overlay" hidden>
+    <section id="panel" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+      <button class="close" id="resume-x" aria-label="Resume"></button>
+      <div id="pause-view">
+        <div class="eyebrow"><span class="hex"></span> Georgia Tech</div>
+        <h1 id="menu-title">Paused</h1>
+        <div class="scorecard">
+          <div><span id="star-glyph"></span><b id="found-stars">0 / 16</b><small>Stars</small></div>
+          <div><span id="coin-glyph"></span><b id="found-coins">0 / 125</b><small>Coins</small></div>
+        </div>
+        <div class="menu-actions">
+          <button class="primary" id="resume"><i data-icon="play"></i> Resume</button>
+          <button class="secondary" id="open-map"><i data-icon="map"></i> Campus map</button>
+        </div>
+        <div class="controls">
+          <h2>Controls</h2>
+          <div class="rows" id="controls"></div>
+          <p id="touch-tips">Drag to look. Use the left stick to move. Press A to jump, B to dive, and Z to crouch or ground pound. Tap the wing to fly.</p>
+        </div>
+        <div class="settings">
+          <button id="audio-pref" class="setting" aria-pressed="true">Sound</button>
+          <button id="music-pref" class="setting" aria-pressed="true">Music</button>
+          <div class="graphics"><label for="quality">Graphics</label><select id="quality"><option value="auto">Auto</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
+        </div>
+        <div class="lighting">
+          <span>Time of day</span>
+          <div role="group" aria-label="Time of day">
+            <button data-light="day" aria-pressed="true">Day</button>
+            <button data-light="sunset" aria-pressed="false">Sunset</button>
+            <button data-light="night" aria-pressed="false">Night</button>
+          </div>
+        </div>
+        <div class="foot"><button id="return">Return to Tech Tower</button><button id="show-credits">Credits &amp; data</button></div>
+      </div>
+      <div id="credits" hidden>
+        <div class="eyebrow"><span class="hex"></span> Single course</div>
+        <h1>Credits</h1>
+        <p>Campus model and WebGL renderer built for <a href="https://github.com/coop-deluxe/sm64coopdx" target="_blank" rel="noreferrer">sm64coopdx</a>. The browser runs the port’s movement, collision, animation and sound code.</p>
+        <h2>Campus geography</h2>
+        <p>Based on the map database of <a href="https://ramblin-ten.vercel.app/" target="_blank" rel="noreferrer">GT Simulator</a> by @anikethcheluva, with additional <a href="https://download.geofabrik.de/north-america/us/georgia.html" target="_blank" rel="noreferrer">Geofabrik</a> features. © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>. The adapted database is available under <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noreferrer">ODbL 1.0</a>.</p>
+        <p>Elevation from AWS Terrain Tiles / Mapzen Terrarium. Roof and tree survey from <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noreferrer">USGS 3DEP</a>. Buildings and scenery are artistic reconstructions for exploration.</p>
+        <p><a href="./assets/geography.zip" download>Download the campus database</a></p>
+        <h2>Libraries and type</h2>
+        <p>Three.js, Earcut, Inter and Barlow Condensed. <a href="./notices.txt" target="_blank">Open-source notices</a></p>
+        <p class="muted">A fan-made mod. Unaffiliated with Georgia Tech or Nintendo. All trademarks belong to their owners.</p>
+        <div class="foot"><button id="credit-back">Back to pause</button><button id="reset">Reset collectibles</button></div>
+      </div>
+    </section>
+  </div>
+  <div id="map" role="dialog" aria-modal="true" aria-label="Campus map" hidden>
+    <div id="chart">
+      <canvas id="atlas" aria-label="Campus streets, buildings, stars and player position"></canvas>
+      <div class="zoom">
+        <button id="center-map" aria-label="Center on Mario" title="Center on Mario"></button>
+        <button id="zoom-in" aria-label="Zoom in">+</button>
+        <button id="zoom-out" aria-label="Zoom out">−</button>
+      </div>
+      <button id="map-close" class="circle" aria-label="Close campus map"></button>
+      <div id="scale"></div>
+      <div id="pin" hidden>
+        <span id="pin-name"></span>
+        <div class="pin-actions">
+          <button id="mark"><i data-icon="pin"></i><span id="mark-label">Mark</span></button>
+          <button class="primary" id="travel">Travel here <i data-icon="arrow"></i></button>
+        </div>
+      </div>
+      <div id="map-tip">Drag to pan · Select a destination</div>
+    </div>
+    <aside id="places">
+      <div class="map-header">
+        <div class="eyebrow"><span class="hex"></span> Georgia Tech</div>
+        <h1>Campus map</h1>
+      </div>
+      <label class="search"><i data-icon="search"></i><input id="query" type="search" placeholder="Search campus" aria-label="Search places" autocomplete="off"></label>
+      <div id="place-list"></div>
+    </aside>
+  </div>
+  <div id="loading">
+    <div class="load-mark"><span class="hex"></span><span class="hex"></span><span class="hex"></span></div>
+    <div class="eyebrow">Super Mario 64</div>
+    <h1>Georgia Tech</h1>
+    <div id="bar"><div></div></div>
+    <p id="load-status" role="status">Loading campus…</p>
+  </div>
+  <div id="graphics-status" class="overlay" hidden>
+    <section role="status">
+      <div class="eyebrow"><span class="hex"></span> Georgia Tech</div>
+      <h1>Restoring graphics</h1>
+      <p>The game is paused until your browser restores the display.</p>
+      <button class="secondary" id="recover">Reload game</button>
+    </section>
+  </div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
