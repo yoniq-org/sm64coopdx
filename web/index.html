@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#0b2844" />
+    <title>Campus 64 · Georgia Tech</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffd353' stroke='%23142e4b' stroke-width='2' d='M16 2 21 11 31 13 24 20 25 30 16 25 7 30 8 20 1 13 11 11Z'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="game" tabindex="0" aria-label="Georgia Tech campus. Press H for controls."></canvas>
+    <div id="loading">
+      <div>
+        <strong>CAMPUS <em>64</em></strong>
+        <div class="bar"><div></div></div>
+        <span>Loading Georgia Tech…</span>
+      </div>
+    </div>
+    <div id="hud" hidden>
+      <canvas id="score" width="164" height="18" aria-label="Coins and stars"></canvas>
+      <nav>
+        <button id="overhead" title="Overhead view (C)" aria-label="Overhead view" aria-pressed="false">
+          <svg viewBox="0 0 24 24">
+            <path d="m12 3 10 5-10 5L2 8Z M2 12l10 5 10-5 M2 16l10 5 10-5" />
+          </svg>
+        </button>
+        <button id="sound" title="Sound (V)" aria-label="Mute audio">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9h4l5-4v14l-5-4H3Z" />
+            <path class="loud" d="M16 8q4 4 0 8M19 5q7 7 0 14" />
+            <path class="muted" d="m16 9 6 6m0-6-6 6" />
+          </svg>
+        </button>
+        <button id="help" title="Controls (H)" aria-label="Controls">
+          <svg viewBox="0 0 24 24">
+            <rect x="2" y="5" width="20" height="14" rx="3" />
+            <path d="M6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M8 15.2h8" />
+          </svg>
+        </button>
+        <button id="fullscreen" title="Full screen (F)" aria-label="Full screen">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5" /></svg>
+        </button>
+      </nav>
+      <aside>
+        <div id="place">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 22S4 14 4 10a8 8 0 0 1 16 0c0 4-8 12-8 12Z" />
+            <circle cx="12" cy="10" r="3" /></svg
+          ><span></span>
+        </div>
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+          >© OpenStreetMap contributors</a
+        >
+        ·
+        <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener">USGS 3DEP</a>
+      </aside>
+      <button id="map" aria-label="Open campus map" title="Campus map (M)">
+        <canvas id="mini" width="320" height="320"></canvas><b>N</b><kbd>M</kbd>
+      </button>
+      <div id="touch">
+        <div id="stick"><i></i></div>
+        <button data-key="Space">A</button><button data-key="KeyX">B</button
+        ><button data-key="ShiftLeft">Z</button>
+      </div>
+      <div id="notice" role="status"></div>
+    </div>
+    <dialog id="controls">
+      <header>
+        <div>
+          <small>GEORGIA TECH</small>
+          <h1>Controls</h1>
+        </div>
+        <button data-close aria-label="Close">×</button>
+      </header>
+      <div class="keys">
+        <div>
+          Move<span><kbd>W A S D</kbd> / <kbd>↑ ← ↓ →</kbd></span>
+        </div>
+        <div>
+          Jump<span><kbd>Space</kbd></span>
+        </div>
+        <div>
+          Punch / dive<span><kbd>X</kbd></span>
+        </div>
+        <div>
+          Crouch / ground pound<span><kbd>Shift</kbd> / <kbd>Z</kbd></span>
+        </div>
+        <div>
+          Look around<span>Drag / <kbd>Q</kbd> <kbd>E</kbd></span>
+        </div>
+        <div>
+          Zoom<span>Scroll / <kbd>−</kbd> <kbd>+</kbd></span>
+        </div>
+        <div>
+          Overhead view<span><kbd>C</kbd></span>
+        </div>
+        <div>
+          Map & travel<span><kbd>M</kbd></span>
+        </div>
+        <div>
+          Return to last start<span><kbd>R</kbd></span>
+        </div>
+        <p>
+          Jump again as you land for a double jump. Crouch and jump while running for a long jump. Find
+          the gold stars around campus.
+        </p>
+        <button class="resume" data-close>Resume</button>
+      </div>
+    </dialog>
+    <dialog id="atlas">
+      <header>
+        <div>
+          <small>GEORGIA TECH</small>
+          <h1>Campus map</h1>
+        </div>
+        <button data-close aria-label="Close">×</button>
+      </header>
+      <div id="mapbody">
+        <div id="chart"><canvas width="1400" height="1000"></canvas></div>
+        <div id="locations">
+          <input type="search" placeholder="Find a building…" aria-label="Search for a building" />
+          <div></div>
+        </div>
+      </div>
+      <footer>Select a destination or click anywhere on the map to travel. Press M to return.</footer>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

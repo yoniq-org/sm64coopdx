@@ -1,0 +1,16 @@
+/node_modules/
+/build/
+/.cache/
+/.ruff_cache/
+/.venv/
+__pycache__/
+*.log
+.env*
+
+# Earlier builds placed extracted game data here.
+/dist/
+/public/local/
+anim.h
+player.json
+sounds.json
+hud.json

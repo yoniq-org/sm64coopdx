@@ -1,0 +1,22 @@
+{
+  "name": "campus-64",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bash tools/build.sh",
+    "map": "bash tools/map.sh",
+    "start": "node tools/serve.mjs",
+    "dev": "vite --host 127.0.0.1 --port 3008 --strictPort",
+    "source": "python3 tools/source.py",
+    "test": "node tools/test.mjs"
+  },
+  "dependencies": {
+    "earcut": "^3.2.4",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0",
+    "vite": "^8.4.2"
+  }
+}

@@ -61,7 +61,7 @@ build/*
 sm64_save_file.bin
 sm64config.txt
 
-# Assets. Generally ignored, but ones with "custom" in the name are fine.
+# Keep new game asset exports out of Git. Existing tracked files stay tracked.
 /levels/**/*.png
 /actors/**/*.png
 /textures/**/*.png
@@ -69,18 +69,6 @@ sm64config.txt
 /sound/**/*.m64
 /sound/**/*.aiff
 /autogen/__pycache__
-!/levels/**/*custom*.png
-!/levels/**/*custom*/**/*.png
-!/actors/**/*custom*.png
-!/actors/**/*custom*/**/*.png
-!/textures/**/*custom*.png
-!/textures/**/*custom*/**/*.png
-!/sound/**/*custom*.m64
-!/sound/**/*custom*/**/*.m64
-!/sound/**/*custom*.aiff
-!/sound/**/*custom*/**/*.aiff
-!/assets/**/*custom*.bin
-!/assets/**/*custom*/**/*.bin
 
 # visual studio
 build-windows-visual-studio/.vs
@@ -92,3 +80,32 @@ todo-old.txt
 tools/ido5.3_compiler/usr/lib/libc.so.1
 /.vs
 tools/audiofile/libaudiofile.a
+
+# Local port builds, generated assets and cartridge images
+/build*/
+/web/build/
+/rom/
+/dist/
+/.cache/
+*.n64
+*.v64
+*.rom
+*.wasm
+*.[zZvV]64
+*.[nN]64
+*.[rR][oO][mM]
+*.[wW][aA][sS][mM]
+*.o2r
+/baserom*
+/*.bin
+*.rgba*.inc.c
+*.ia*.inc.c
+*.ci*.inc.c
+*.rgba16.png
+*.rgba32.png
+*.ia4.png
+*.ia8.png
+*.ia16.png
+*.ci4.png
+*.ci8.png
+*.m64
