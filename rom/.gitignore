@@ -1,0 +1,4 @@
+# The US input ROM belongs here as baserom.us.z64.
+# Its SHA1 is the hash in sm64.us.sha1. Do not commit ROM images.
+*
+!.gitignore

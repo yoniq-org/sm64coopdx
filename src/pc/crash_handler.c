@@ -3,7 +3,7 @@
 
 char gLastRemoteBhv[256] = "";
 
-#if defined(_WIN32) || defined(__linux__)
+#if (defined(_WIN32) || defined(__linux__)) && !defined(__EMSCRIPTEN__)
 
 #include <SDL2/SDL.h>
 

@@ -1,0 +1,11 @@
+# index.data is the emscripten package of the ROM. wasm is the compiled game.
+# Both are produced by `make TARGET_WEB=1` and must not be committed.
+*.wasm
+*.data
+
+# Object tree for that build.
+build/
+
+# TLS files created on first launch for this host.
+cert.pem
+key.pem

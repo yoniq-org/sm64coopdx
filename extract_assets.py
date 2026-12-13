@@ -4,6 +4,11 @@ import os
 import json
 
 
+def baserom_path(lang):
+    """US (and other) input ROMs live in rom/ and match sm64.<lang>.sha1."""
+    return os.path.join("rom", "baserom." + lang + ".z64")
+
+
 def read_asset_map():
     with open("assets.json") as f:
         ret = json.load(f)
@@ -82,7 +87,7 @@ def main():
     if not langs or not all(a in all_langs for a in langs):
         langs_str = " ".join("[" + lang + "]" for lang in all_langs)
         print("Usage: " + sys.argv[0] + " " + langs_str)
-        print("For each version, baserom.<version>.z64 must exist")
+        print("For each version, rom/baserom.<version>.z64 must exist")
         sys.exit(1)
 
     asset_map = read_asset_map()
@@ -140,7 +145,7 @@ def main():
     # Load ROMs
     roms = {}
     for lang in langs:
-        fname = "baserom." + lang + ".z64"
+        fname = baserom_path(lang)
         try:
             with open(fname, "rb") as f:
                 roms[lang] = f.read()
@@ -178,7 +183,7 @@ def main():
             args = [
                 "python3",
                 "tools/disassemble_sound.py",
-                "baserom." + lang + ".z64",
+                baserom_path(lang),
             ]
             def append_args(key):
                 size, locs = asset_map["@sound " + key + " " + lang]
@@ -205,7 +210,7 @@ def main():
                     "-d",
                     "-o",
                     str(mio0),
-                    "baserom." + lang + ".z64",
+                    baserom_path(lang),
                     "-",
                 ],
                 check=True,

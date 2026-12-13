@@ -292,7 +292,7 @@ int main() {
             });
         };
 
-        string rom = readFile("baserom." + lang + ".z64");
+        string rom = readFile("rom/baserom." + lang + ".z64");
 
         for (size_t i = 0; i < rom.size(); i += 4) {
             if (rom[i] == 'M' && rom[i+1] == 'I' && rom[i+2] == 'O' && rom[i+3] == '0') {

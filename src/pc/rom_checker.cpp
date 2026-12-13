@@ -59,6 +59,11 @@ static bool is_rom_valid(const std::string romPath) {
 
     for (VanillaMD5 *md5 = sVanillaMD5; md5->localizationName != NULL; md5++) {
         if (md5->md5 == ss.str()) {
+#ifdef __EMSCRIPTEN__
+            snprintf(gRomFilename, SYS_MAX_PATH, "%s", romPath.c_str());
+            gRomIsValid = true;
+            return true;
+#else
             std::string destPath = fs_get_write_path("") + std::string("baserom.") + md5->localizationName + ".z64";
 
             // Copy the rom to the user path
@@ -72,6 +77,7 @@ static bool is_rom_valid(const std::string romPath) {
             snprintf(gRomFilename, SYS_MAX_PATH, "%s", destPath.c_str()); // Load the copied rom
             gRomIsValid = true;
             return true;
+#endif
         }
     }
 
@@ -94,6 +100,15 @@ void legacy_folder_handler(void) {
 }
 
 bool main_rom_handler(void) {
+#ifdef __EMSCRIPTEN__
+    // US ROM, named the way extract_assets.py checks it against sm64.us.sha1.
+    const char *candidates[] = { "/rom/baserom.us.z64", "rom/baserom.us.z64", "./rom/baserom.us.z64", NULL };
+    for (int i = 0; candidates[i] != NULL; i++) {
+        if (fs::exists(candidates[i]) && is_rom_valid(candidates[i])) {
+            return true;
+        }
+    }
+#endif
     if (scan_path_for_rom(fs_get_write_path(""))) { return true; }
     scan_path_for_rom(sys_exe_path_dir());
     return gRomIsValid;

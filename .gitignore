@@ -52,9 +52,14 @@
 # General project-specific ignores
 doxygen/doxygen/*
 build/*
+/web/build/
 *.dump
 *.mio0
 *.z64
+*.n64
+*.v64
+*.rom
+*.wasm
 *.map
 *.sav
 .assets-local.txt
@@ -84,6 +89,14 @@ sm64config.txt
 
 # visual studio
 build-windows-visual-studio/.vs
+
+# Host tool binaries produced by `make -C tools`
+/tools/n64graphics
+/tools/skyconv
+/tools/mio0
+/tools/aifc_decode
+/tools/gt_campus/__pycache__/
+*.pyc
 
 # misc
 todo.txt

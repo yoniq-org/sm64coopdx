@@ -53,6 +53,15 @@ DISCORD_SDK ?= 1
 COOPNET ?= 1
 # Enable Updater (used for automatic updates)
 UPDATER ?= 1
+# Emscripten build. Output is ../web/index.html. Tools stay on the host compiler.
+TARGET_WEB ?= 0
+ifeq ($(TARGET_WEB),1)
+  DISCORD_SDK := 0
+  COOPNET := 0
+  UPDATER := 0
+  ICON := 0
+  USE_APP := 0
+endif
 # Enable docker build workarounds
 DOCKERBUILD ?= 0
 # Sets your optimization level for building.
@@ -357,6 +366,11 @@ ifeq ($(TARGET_RK3588),1) # Define RK3588 to change SDL2 title & GLES2 hints
   DEFINES += USE_GLES=1
 endif
 
+ifeq ($(TARGET_WEB),1)
+  $(info Compiling for the web)
+  DEFINES += USE_GLES=1 BITS_32=1
+endif
+
 ifeq ($(OSX_BUILD),1) # Modify GFX & SDL2 for OSX GL
   DEFINES += OSX_BUILD=1
 endif
@@ -454,6 +468,12 @@ endif
 
 ifeq ($(TARGET_RK3588),1)
   EXE := $(BUILD_DIR)/sm64coopdx.arm
+endif
+
+ifeq ($(TARGET_WEB),1)
+  # Object files live next to the server, not in sm64coopdx/build.
+  BUILD_DIR := web/build
+  EXE := web/index.html
 endif
 
 ELF            := $(BUILD_DIR)/$(TARGET).elf
@@ -644,6 +664,13 @@ else
   endif
 endif
 
+ifeq ($(TARGET_WEB),1)
+  # Assigned here, not exported, so `make -C tools` keeps the host gcc.
+  CC  := emcc
+  CXX := em++
+  AR  := emar
+endif
+
 ifeq ($(WINDOWS_BUILD),1) # fixes compilation in MXE on Linux and WSL
   CPP := cpp -P
   OBJCOPY := objcopy
@@ -732,14 +759,19 @@ else ifeq ($(TARGET_RK3588),1)
 else ifeq ($(OSX_BUILD),1)
   BACKEND_LDFLAGS += -framework OpenGL `pkg-config --libs glew` -mmacosx-version-min=$(MIN_MACOS_VERSION)
   EXTRA_CPP_FLAGS += -stdlib=libc++ -std=c++17 -mmacosx-version-min=$(MIN_MACOS_VERSION)
+else ifeq ($(TARGET_WEB),1)
+  # GLES2 comes from emscripten's FULL_ES2 in the web link flags.
 else
   BACKEND_LDFLAGS += -lGL
 endif
 
 # SDL can be used by different systems, so we consolidate all of that shit into this
 
-SDLCONFIG := $(CROSS)sdl2-config
 BACKEND_CFLAGS += -DHAVE_SDL2=1
+ifeq ($(TARGET_WEB),1)
+  # sdl2-config is not installed here. emcc provides SDL2 at link time.
+else
+SDLCONFIG := $(CROSS)sdl2-config
 
 ifeq ($(OSX_BUILD),1)
   # on OSX at least the homebrew version of sdl-config gives include path as `.../include/SDL2` instead of `.../include`
@@ -753,6 +785,7 @@ ifeq ($(WINDOWS_BUILD),1)
   BACKEND_LDFLAGS += `$(SDLCONFIG) --static-libs` -lsetupapi -luser32 -limm32 -lole32 -loleaut32 -lshell32 -lshlwapi -lwinmm -lversion
 else
   BACKEND_LDFLAGS += `$(SDLCONFIG) --libs`
+endif
 endif
 
 C_DEFINES += $(foreach d,$(DEFINES),-D$(d))
@@ -971,6 +1004,35 @@ ifeq ($(OSX_BUILD),0)
   LDFLAGS += -latomic
 endif
 
+ifeq ($(TARGET_WEB),1)
+  LUA_SRC_DIR := /home/user/.gemini/antigravity-cli/brain/df9cc853-a21a-4967-af39-9a4a57d875b3/scratch/lua_src/lua-5.3.5/src
+  CFLAGS += -pthread -Wno-unknown-warning-option -sUSE_SDL=2 -sUSE_ZLIB=1
+  EXTRA_CPP_FLAGS += -std=c++17 -pthread
+  LDFLAGS := \
+    -pthread \
+    -sUSE_PTHREADS=1 \
+    -sPTHREAD_POOL_SIZE=4 \
+    -sJSPI=1 \
+    --profiling-funcs \
+    -sUSE_SDL=2 \
+    -sFULL_ES2=1 \
+    -sUSE_ZLIB=1 \
+    -sALLOW_MEMORY_GROWTH=1 \
+    -sINITIAL_MEMORY=268435456 \
+    -sMAXIMUM_MEMORY=2147483648 \
+    -sSTACK_SIZE=8388608 \
+    -sDEFAULT_PTHREAD_STACK_SIZE=2097152 \
+    -sFORCE_FILESYSTEM=1 \
+    -sEXPORTED_RUNTIME_METHODS=requestFullscreen \
+    --shell-file tools/gt_campus/shell.html \
+    --preload-file gt-campus@/gt-campus \
+    --preload-file lang@/lang \
+    --preload-file palettes@/palettes \
+    --preload-file rom/baserom.us.z64@/rom/baserom.us.z64 \
+    -lm \
+    $(BUILD_DIR)/liblua.a
+endif
+
 #==============================================================================#
 # Extra CC Flags                                                               #
 #==============================================================================#
@@ -1134,7 +1196,7 @@ all: exemap
 endif
 
 clean:
-	$(RM) -r $(BUILD_DIR_BASE)
+	$(RM) -r $(BUILD_DIR_BASE) web/build
 
 cleantools:
 	$(MAKE) -s -C $(TOOLS_DIR) clean
@@ -1312,10 +1374,16 @@ $(ENDIAN_BITWIDTH): $(TOOLS_DIR)/determine-endian-bitwidth.c
 $(SOUND_BIN_DIR)/sound_data.tbl: sound/sound_data_compressed.tbl
 	@$(PRINT) "$(GREEN)Decompressing:  $(BLUE)$@ $(NO_COL)\n"
 	$(V)$(PYTHON) $(TOOLS_DIR)/decompress.py sound/sound_data_compressed.tbl $(SOUND_BIN_DIR)/sound_data.tbl
+ifeq ($(TARGET_WEB),1)
+	$(V)$(PYTHON) tools/gt_campus/repack_audio_32.py $(SOUND_BIN_DIR)/sound_data.tbl
+endif
 
 $(SOUND_BIN_DIR)/sound_data.ctl: sound/sound_data_compressed.ctl
 	@$(PRINT) "$(GREEN)Decompressing:  $(BLUE)$@ $(NO_COL)\n"
 	$(V)$(PYTHON) $(TOOLS_DIR)/decompress.py sound/sound_data_compressed.ctl $(SOUND_BIN_DIR)/sound_data.ctl
+ifeq ($(TARGET_WEB),1)
+	$(V)$(PYTHON) tools/gt_campus/repack_audio_32.py $(SOUND_BIN_DIR)/sound_data.ctl
+endif
 
 $(SOUND_BIN_DIR)/bank_sets: sound/bank_sets_compressed
 	@$(PRINT) "$(GREEN)Decompressing:  $(BLUE)$@ $(NO_COL)\n"
@@ -1330,6 +1398,9 @@ $(SOUND_BIN_DIR)/tbl_header: $(SOUND_BIN_DIR)/sound_data.ctl
 $(SOUND_BIN_DIR)/sequences.bin:
 	@$(PRINT) "$(GREEN)Decompressing:  $(BLUE)$@ $(NO_COL)\n"
 	$(V)$(PYTHON) $(TOOLS_DIR)/decompress.py sound/sequences_compressed.bin $(SOUND_BIN_DIR)/sequences.bin
+ifeq ($(TARGET_WEB),1)
+	$(V)$(PYTHON) tools/gt_campus/repack_audio_32.py $(SOUND_BIN_DIR)/sequences.bin
+endif
 
 $(SOUND_BIN_DIR)/sequences_header: $(SOUND_BIN_DIR)/sequences.bin
 	@true
@@ -1510,9 +1581,28 @@ ifeq ($(TARGET_N64),1)
   $(BUILD_DIR)/$(TARGET).objdump: $(ELF)
 	$(OBJDUMP) -D $< > $@
 else
-  $(EXE): $(O_FILES) $(MIO0_FILES:.mio0=.o) $(ULTRA_O_FILES) $(GODDARD_O_FILES) $(BUILD_DIR)/$(RPC_LIBS) $(BUILD_DIR)/$(DISCORD_SDK_LIBS) $(BUILD_DIR)/$(COOPNET_LIBS) $(BUILD_DIR)/$(UPDATER_EXEC) $(BUILD_DIR)/$(LANG_DIR) $(BUILD_DIR)/$(MOD_DIR) $(BUILD_DIR)/$(PALETTES_DIR)
+  $(EXE): $(O_FILES) $(MIO0_FILES:.mio0=.o) $(ULTRA_O_FILES) $(GODDARD_O_FILES) $(BUILD_DIR)/$(RPC_LIBS) $(BUILD_DIR)/$(DISCORD_SDK_LIBS) $(BUILD_DIR)/$(COOPNET_LIBS) $(BUILD_DIR)/$(UPDATER_EXEC) $(BUILD_DIR)/$(LANG_DIR) $(BUILD_DIR)/$(MOD_DIR) $(BUILD_DIR)/$(PALETTES_DIR) $(if $(filter 1,$(TARGET_WEB)),$(BUILD_DIR)/liblua.a $(BUILD_DIR)/sdl_audio_patch.stamp)
 	@$(PRINT) "$(GREEN)Linking executable: $(BLUE)$@ $(NO_COL)\n"
 	$(V)$(LD) $(PROF_FLAGS) -L $(BUILD_DIR) -o $@ $(O_FILES) $(ULTRA_O_FILES) $(GODDARD_O_FILES) $(LDFLAGS)
+endif
+
+ifeq ($(TARGET_WEB),1)
+$(BUILD_DIR)/sdl_audio_patch.stamp: tools/gt_campus/patch_sdl_audio.sh
+	bash tools/gt_campus/patch_sdl_audio.sh
+	@mkdir -p $(dir $@)
+	@touch $@
+
+LUA_CORE_SRCS := lapi.c lcode.c lctype.c ldebug.c ldo.c ldump.c lfunc.c lgc.c llex.c lmem.c lobject.c lopcodes.c lparser.c lstate.c lstring.c ltable.c ltm.c lundump.c lvm.c lzio.c lauxlib.c lbaselib.c lbitlib.c lcorolib.c ldblib.c liolib.c lmathlib.c loslib.c lstrlib.c ltablib.c lutf8lib.c loadlib.c linit.c
+LUA_CORE_OBJS := $(addprefix $(BUILD_DIR)/lua/,$(LUA_CORE_SRCS:.c=.o))
+
+$(BUILD_DIR)/lua/%.o: $(LUA_SRC_DIR)/%.c
+	@$(PRINT) "$(GREEN)Compiling Lua: $(BLUE)$< $(NO_COL)\n"
+	@mkdir -p $(dir $@)
+	$(V)emcc -pthread -O2 -I$(LUA_SRC_DIR) -c $< -o $@
+
+$(BUILD_DIR)/liblua.a: $(LUA_CORE_OBJS)
+	@$(PRINT) "$(GREEN)Archiving Lua: $(BLUE)$@ $(NO_COL)\n"
+	$(V)emar rcs $@ $(LUA_CORE_OBJS)
 endif
 
 .PHONY: all clean distclean default diff test load libultra res

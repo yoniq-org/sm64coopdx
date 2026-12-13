@@ -29,6 +29,9 @@
 
 #include <stdio.h>
 #include <unistd.h>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 #include "gfx_window_manager_api.h"
 #include "gfx_screen_config.h"
@@ -191,6 +194,11 @@ bool gfx_sdl_check_opengl_compatibility(void) {
 
 static void gfx_sdl_main_loop(void (*run_one_game_iter)(void)) {
     run_one_game_iter();
+#ifdef __EMSCRIPTEN__
+    /* Yield so the browser can paint and deliver input. main() stays on the
+       browser thread; WebGL cannot be created on a pthread in this port. */
+    emscripten_sleep(1);
+#endif
 }
 
 static void gfx_sdl_get_dimensions(uint32_t *width, uint32_t *height) {

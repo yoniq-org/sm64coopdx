@@ -12,6 +12,7 @@
 #include "make_const_nonconst.h"
 
 #include "levels/castle_grounds/header.h"
+#include "pc/gt_campus.h"
 
 #include "levels/castle_grounds/areas/1/11/geo.inc.c"
 #include "levels/castle_grounds/areas/1/3/geo.inc.c"

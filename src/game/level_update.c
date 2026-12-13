@@ -48,6 +48,7 @@
 #include "pc/djui/djui_panel_menu_options.h"
 #include "pc/lua/smlua_hooks.h"
 #include "pc/mods/mods.h"
+#include "pc/gt_campus.h"
 #include "pc/nametags.h"
 
 #include "game/screen_transition.h"
@@ -1614,10 +1615,12 @@ void update_menu_level(void) {
     switch (gCurrLevelNum) {
         case LEVEL_CASTLE_GROUNDS:
             if (gMarioState->action != ACT_INTRO_CUTSCENE && gMarioState->prevAction != ACT_INTRO_CUTSCENE) {
-                vec3f_set(gMarioState->pos, -1328, 260, 4664);
-                vec3f_set(gLakituState.curPos, -1328, 390, 6064);
-                gMarioState->faceAngle[1] = 0;
-                gLakituState.nextYaw = gMarioState->faceAngle[1] + 0x8000;
+                if (!gt_campus_menu_pose()) {
+                    vec3f_set(gMarioState->pos, -1328, 260, 4664);
+                    vec3f_set(gLakituState.curPos, -1328, 390, 6064);
+                    gMarioState->faceAngle[1] = 0;
+                    gLakituState.nextYaw = gMarioState->faceAngle[1] + 0x8000;
+                }
             }
             break;
         case LEVEL_BOB:
@@ -1739,6 +1742,8 @@ void update_menu_level(void) {
 }
 
 s32 update_level(void) {
+    gt_campus_autoboot();
+
     // update main menu level
     if (gDjuiInMainMenu) {
         update_menu_level();
@@ -1835,7 +1840,9 @@ s32 init_level(void) {
             } else if (!gDebugLevelSelect) {
                 if (gMarioState && gMarioState->action != ACT_UNINITIALIZED) {
                     bool skipIntro = (gNetworkType == NT_NONE || gServerSettings.skipIntro != 0);
-                    if (gDjuiInMainMenu && gNetworkType == NT_NONE) {
+                    if (gCurrLevelNum == LEVEL_CASTLE_GROUNDS) {
+                        set_mario_action(gMarioState, ACT_IDLE, 0);
+                    } else if (gDjuiInMainMenu && gNetworkType == NT_NONE) {
                         // pick random main menu level
                         if (configMenuRandom) {
                             srand(time(0));

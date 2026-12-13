@@ -30,6 +30,7 @@
 #include "pc/djui/djui_panel_pause.h"
 #include "pc/nametags.h"
 #include "engine/lighting_engine.h"
+#include "pc/gt_campus.h"
 
 struct SpawnInfo gPlayerSpawnInfos[MAX_PLAYERS];
 struct Area gAreaData[MAX_AREAS];
@@ -281,6 +282,10 @@ void load_area(s32 index) {
             gCurrentArea->nextSyncID = gCurrentArea->objectSpawnInfos->syncID + 10;
         }
         gCurrAreaIndex = gCurrentArea->index;
+
+        if (gCurrLevelNum == LEVEL_CASTLE_GROUNDS) {
+            gt_campus_on_area_load();
+        }
 
         if (gCurrentArea->terrainData != NULL) {
             load_area_terrain(index, gCurrentArea->terrainData, gCurrentArea->surfaceRooms,

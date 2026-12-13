@@ -1,3 +1,17 @@
+#include "update_checker.h"
+
+#ifdef __EMSCRIPTEN__
+
+bool gUpdateMessage = false;
+
+void show_update_popup(void) {
+}
+
+void check_for_updates(void) {
+}
+
+#else
+
 #include <stdio.h>
 #if defined(_WIN32)
 #include <windows.h>
@@ -5,8 +19,6 @@
 #else
 #include <curl/curl.h>
 #endif
-
-#include "update_checker.h"
 #include "pc/djui/djui.h"
 #include "pc/network/version.h"
 #include "pc/loading.h"
@@ -195,3 +207,5 @@ void check_for_updates(void) {
         gUpdateMessage = true;
     }
 }
+
+#endif

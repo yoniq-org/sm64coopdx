@@ -631,11 +631,14 @@ void network_update(void) {
         }
     }*/
 
-    // Kick the player back to the Main Menu if network init failed
+    // A failed network session returns to the main menu. The web build never
+    // opens one: NT_NONE is the single-player campus, so stay in the level.
+#ifndef __EMSCRIPTEN__
     if ((gNetworkType == NT_NONE) && !gDjuiInMainMenu) {
         network_reset_reconnect_and_rehost();
         network_shutdown(true, false, false, false);
     }
+#endif
 }
 
 static inline void color_set(Color color, u8 r, u8 g, u8 b) {

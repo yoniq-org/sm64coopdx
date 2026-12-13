@@ -528,6 +528,15 @@ int main(int argc, char *argv[]) {
 
     configfile_load();
 
+#ifdef __EMSCRIPTEN__
+    if (configLanguage[0] == '\0') {
+        snprintf(configLanguage, MAX_CONFIG_STRING, "%s", "English");
+    }
+    configMenuLevel = 0;
+    configMenuRandom = false;
+    configMenuStaffRoll = false;
+#endif
+
     legacy_folder_handler();
 
     select_graphics_backend();
@@ -551,6 +560,11 @@ int main(int argc, char *argv[]) {
     }
 
     // start the thread for setting up the game
+#ifdef __EMSCRIPTEN__
+    // The loading thread forces this thread to block on a mutex. That wait is
+    // illegal on the browser thread and crashes under JSPI. Load inline.
+    main_game_init(NULL);
+#else
     bool threadSuccess = false;
     if (!gCLIOpts.hideLoadingScreen && !gCLIOpts.headless) {
         if (init_thread_handle(&gLoadingThread, main_game_init, NULL, NULL, 0) == 0) {
@@ -562,6 +576,7 @@ int main(int argc, char *argv[]) {
     if (!threadSuccess) {
         main_game_init(NULL); // failsafe incase threading doesn't work
     }
+#endif
 
     // initialize sm64 data and controllers
     thread5_game_loop(NULL);
