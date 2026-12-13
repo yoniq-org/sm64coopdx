@@ -13,6 +13,8 @@ Interestingly enough though, the goal of the project has slowly evolved over tim
 
 ## Documentation
 
+This checkout includes a single-player Georgia Tech campus for the browser. Place your US ROM in `rom/` and follow the [campus web build instructions](web/README.md).
+
 sm64coopdx is moddable via Lua, similar to Roblox and Garry's Mod's Lua APIs. To get started, click [here](docs/lua/lua.md) to see the Lua documentation. If you want to contribute to the repo, you can view the C documentation [here](docs/c/c.md).
 
 ## Wiki

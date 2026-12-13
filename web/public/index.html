@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#182126" />
+    <meta
+      name="description"
+      content="Play Super Mario 64 on a full-scale Georgia Tech campus. Run, jump, and explore Atlanta in your browser."
+    />
+    <title>Georgia Tech — Campus 64</title>
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/barlow-condensed-latin-800-italic.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="preload" href="/campus/campus-cover.webp" as="image" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body data-mode="title">
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="i-pad" viewBox="0 0 24 24">
+        <path
+          d="M7 7.5h10c2.3 0 3.4 1.8 4.2 4.6l.8 3.3c.6 2.5-1.6 4.1-3.6 2.4l-2.6-2.3H8.2l-2.6 2.3c-2 1.7-4.2.1-3.6-2.4l.8-3.3C3.6 9.3 4.7 7.5 7 7.5Z"
+        />
+        <path d="M7.5 10v4m-2-2h4m6.6.7h.01m2.1-2.1h.01" />
+      </symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24">
+        <path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+      </symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6" /></symbol>
+      <symbol id="i-screen" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4" /></symbol>
+      <symbol id="i-map" viewBox="0 0 24 24">
+        <path d="m2.5 5.5 6-2.5 7 3 6-2.5v15l-6 2.5-7-3-6 2.5zM8.5 3v15m7-12v15" />
+      </symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24">
+        <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z" />
+        <circle cx="12" cy="10" r="2.3" />
+      </symbol>
+      <symbol id="i-play" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M6 3.7c0-.6.7-1 1.2-.7l13.2 8.3a.8.8 0 0 1 0 1.4L7.2 21c-.5.3-1.2 0-1.2-.7z"
+        />
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></symbol>
+      <symbol id="i-enter" viewBox="0 0 24 24"><path d="M20 5v6a3 3 0 0 1-3 3H4m5-5-5 5 5 5" /></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="10" cy="10" r="6.5" />
+        <path d="m15 15 6 6" />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19" /></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4" /></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24">
+        <path d="M4 7h6m5 0h5M4 17h10m5 0h1" />
+        <circle cx="12.5" cy="7" r="2.5" />
+        <circle cx="16.5" cy="17" r="2.5" />
+      </symbol>
+      <symbol id="i-tower" viewBox="0 0 24 24">
+        <path d="M3 21h18M6 21v-9h3V7l3-5 3 5v5h3v9M9 7h6m-4 14v-5h2v5" />
+      </symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m8 5 7 7-7 7" /></symbol>
+    </svg>
+    <canvas id="c" tabindex="-1" aria-label="Georgia Tech 3D gameplay"></canvas>
+    <div id="ui"></div>
+    <header class="topbar">
+      <button class="wordmark" id="home" aria-label="Campus 64 title screen">
+        <span class="brand-mark"><i></i><b></b></span><span>CAMPUS<span class="word-number">64</span></span>
+      </button>
+      <div class="brand-edition"><i></i> SUPER MARIO 64</div>
+      <div class="tools">
+        <button id="audio" class="tool" aria-pressed="true">
+          <svg><use href="#i-sound" /></svg><span>Sound on</span>
+        </button>
+        <button id="fullscreen" class="tool icon-only" aria-label="Enter fullscreen" title="Fullscreen (F)">
+          <svg><use href="#i-screen" /></svg>
+        </button>
+        <button id="pause" class="tool icon-only in-game" aria-label="Pause game" title="Pause (Esc)">
+          <svg><use href="#i-pause" /></svg>
+        </button>
+      </div>
+    </header>
+    <main class="lobby">
+      <section class="hero" aria-labelledby="course-name">
+        <div class="cover"></div>
+        <div class="shade"></div>
+        <div class="grain"></div>
+        <div class="hero-content">
+          <div class="eyebrow"><span class="wings"></span> FREE-ROAM COURSE</div>
+          <h1 id="course-name"><span>GEORGIA</span><em>TECH</em></h1>
+          <div class="course-meta">
+            <span
+              ><svg><use href="#i-pin" /></svg> Atlanta, Georgia</span
+            ><i></i><span>Single player</span>
+          </div>
+          <div class="hero-actions">
+            <button class="primary" id="enter">
+              <svg><use href="#i-play" /></svg><span>Enter campus</span><kbd>↵</kbd>
+            </button>
+            <button class="secondary" id="open-map">
+              <svg><use href="#i-map" /></svg> Campus map
+            </button>
+          </div>
+          <div id="load-state" role="status" aria-live="polite" hidden><i></i><span></span></div>
+        </div>
+        <div class="hero-mario" aria-hidden="true">
+          <span class="spark one"></span><span class="spark two"></span><span class="spark three"></span
+          ><img src="/generated/mario-jump.webp" alt="" draggable="false" />
+        </div>
+        <div class="landmark-label">
+          <span class="locator"><i></i></span>
+          <div><small>LANDMARK</small><strong>Tech Tower</strong></div>
+        </div>
+      </section>
+      <section class="console-bar" aria-label="Game controls">
+        <div class="console-heading">
+          <svg><use href="#i-pad" /></svg><strong>Controls</strong>
+        </div>
+        <div class="key-help desktop-help">
+          <span
+            ><b class="wasd"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></b> Move</span
+          >
+          <span><kbd>Space</kbd> Jump</span><span><kbd>X</kbd> Attack</span
+          ><span><kbd>Shift</kbd> Crouch</span>
+        </div>
+        <div class="key-help mobile-help"><span>Touch joystick &amp; action buttons</span></div>
+        <button id="help" class="text-button">
+          All controls <svg><use href="#i-chevron" /></svg>
+        </button>
+      </section>
+      <footer>
+        <span class="footer-location"><i></i> 33.7747° N <b>/</b> 84.3973° W</span
+        ><span
+          >Scenery by
+          <a href="https://ramblin-ten.vercel.app/" target="_blank" rel="noopener">GT Simulator</a> <b>·</b> ©
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+            >OpenStreetMap contributors</a
+          ></span
+        >
+      </footer>
+    </main>
+    <aside class="play-hud" aria-label="Game navigation">
+      <button id="mini" title="Campus map (M)" aria-label="Open campus map">
+        <canvas width="218" height="146"></canvas><b>N</b><kbd>M</kbd>
+      </button>
+      <div class="where"><small>GEORGIA TECH</small><strong id="place-name">Tech Tower</strong></div>
+    </aside>
+    <button id="interact" hidden></button>
+    <div class="touch">
+      <div id="stick" role="group" aria-label="Movement joystick"><i></i></div>
+      <div class="touch-keys">
+        <button data-pad="Z" aria-label="Crouch">Z</button><button data-pad="B" aria-label="Attack">B</button
+        ><button data-pad="A" aria-label="Jump">A</button>
+      </div>
+    </div>
+    <dialog id="map-dialog" class="map-dialog">
+      <div class="dialog-head">
+        <div>
+          <small>GEORGIA TECH</small>
+          <h2>Campus map</h2>
+        </div>
+        <button class="close" aria-label="Close map">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <div class="map-layout">
+        <div class="map-view">
+          <canvas aria-label="Campus map. Select a landmark or click to drop a pin."></canvas>
+          <span class="north">N <i>↑</i></span>
+          <div class="map-zoom">
+            <button data-zoom="in" aria-label="Zoom in">+</button
+            ><button data-zoom="out" aria-label="Zoom out">−</button>
+          </div>
+          <div class="map-scale"><span></span></div>
+        </div>
+        <section class="map-sidebar">
+          <label class="search"
+            ><svg><use href="#i-search" /></svg
+            ><input type="search" placeholder="Find a location" aria-label="Find a location"
+          /></label>
+          <div class="places"></div>
+          <div class="map-selection"><small></small><strong></strong></div>
+          <button class="primary travel">
+            <svg><use href="#i-pin" /></svg> Travel here <svg><use href="#i-arrow" /></svg>
+          </button>
+        </section>
+      </div>
+    </dialog>
+    <dialog id="help-dialog">
+      <div class="dialog-head">
+        <div>
+          <small>PLAYER GUIDE</small>
+          <h2>Controls</h2>
+        </div>
+        <button class="close" aria-label="Close controls">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <div class="help-body">
+        <div class="help-tabs" role="group" aria-label="Input device">
+          <button data-device="keyboard" aria-pressed="true">Keyboard</button
+          ><button data-device="gamepad">Gamepad</button><button data-device="touch">Touch</button>
+        </div>
+        <dl class="control-list"></dl>
+        <p class="move-note">
+          <strong>Long jump</strong> Run, crouch, then jump. Jump again as you land to chain jumps.
+        </p>
+      </div>
+    </dialog>
+    <dialog id="pause-dialog">
+      <div class="dialog-head">
+        <div>
+          <small>GEORGIA TECH</small>
+          <h2>Paused</h2>
+        </div>
+        <button class="close" aria-label="Resume">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <div class="pause-list">
+        <button class="primary" id="resume">
+          <svg><use href="#i-play" /></svg> Resume game
+        </button>
+        <button data-menu="map">
+          <svg><use href="#i-map" /></svg> Campus map</button
+        ><button data-menu="help">
+          <svg><use href="#i-pad" /></svg> Controls
+        </button>
+        <button id="respawn">
+          <svg><use href="#i-pin" /></svg> Return to starting point</button
+        ><button id="to-title">
+          <svg><use href="#i-enter" /></svg> Title screen
+        </button>
+      </div>
+    </dialog>
+    <div id="notice" role="status" hidden></div>
+    <script type="module" src="/src/app.js"></script>
+  </body>
+</html>

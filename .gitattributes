@@ -27,3 +27,8 @@
 *.lvl binary
 *.tex binary
 *.luac binary
+
+# Preserve upstream bytes (including whitespace) for the scenery manifest and notices.
+/web/scenery/** -text -whitespace linguist-vendored
+/web/public/fonts/*-OFL.txt -whitespace
+/web/public/licenses/*.txt -whitespace

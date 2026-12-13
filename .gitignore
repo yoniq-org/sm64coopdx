@@ -55,6 +55,10 @@ build/*
 *.dump
 *.mio0
 *.z64
+*.n64
+*.v64
+*.rom
+*.wasm
 *.map
 *.sav
 .assets-local.txt
@@ -92,3 +96,27 @@ todo-old.txt
 tools/ido5.3_compiler/usr/lib/libc.so.1
 /.vs
 tools/audiofile/libaudiofile.a
+
+# Local builds, ROMs (including byte-swapped dumps), and extracted assets
+/build/
+/build_*/
+/build-*/
+*.[zZnNvV]64
+*.[zZnNvV]64.*
+*.[nN][dD][dD]
+*.[rR][oO][mM]
+*.[rR][oO][mM].*
+baserom*.bin
+/rom/*
+!/rom/README.md
+__pycache__/
+
+# Local web build products and dependencies
+/web/build/
+/web/node_modules/
+/web/.cache/
+
+# ROM-derived output, including files produced by earlier web builds
+/web/public/**/mario/
+/web/public/**/mario.mjs
+/web/public/**/mario-jump.webp
