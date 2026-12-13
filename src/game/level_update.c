@@ -1614,9 +1614,9 @@ void update_menu_level(void) {
     switch (gCurrLevelNum) {
         case LEVEL_CASTLE_GROUNDS:
             if (gMarioState->action != ACT_INTRO_CUTSCENE && gMarioState->prevAction != ACT_INTRO_CUTSCENE) {
-                vec3f_set(gMarioState->pos, -1328, 260, 4664);
-                vec3f_set(gLakituState.curPos, -1328, 390, 6064);
-                gMarioState->faceAngle[1] = 0;
+                vec3f_set(gMarioState->pos, 0, 140, 960);
+                vec3f_set(gLakituState.curPos, -900, 380, 960);
+                gMarioState->faceAngle[1] = 0x4000;
                 gLakituState.nextYaw = gMarioState->faceAngle[1] + 0x8000;
             }
             break;

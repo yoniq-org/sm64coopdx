@@ -41,4 +41,8 @@ extern const Gfx castle_grounds_dl_waterfall[];
 // script
 extern const LevelScript level_castle_grounds_entry[];
 
+// Georgia Tech Campus renderer hooks
+extern Gfx *geo_gt_campus_opaque(s32 callContext, struct GraphNode *node, void *context);
+extern Gfx *geo_gt_campus_transparent(s32 callContext, struct GraphNode *node, void *context);
+
 #endif

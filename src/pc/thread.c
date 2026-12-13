@@ -3,6 +3,29 @@
 #include <assert.h>
 #include <string.h>
 
+#ifdef __EMSCRIPTEN__
+int init_thread_handle(struct ThreadHandle *handle, void *(*entry)(void *), void *arg, void *sp, size_t sp_size) {
+    (void)entry; (void)arg; (void)sp; (void)sp_size;
+    if (handle) { memset(handle, 0, sizeof(*handle)); }
+    return -1;
+}
+void free_thread_handle(struct ThreadHandle *handle) { if (handle) { memset(handle, 0, sizeof(*handle)); } }
+int init_thread(struct ThreadHandle *handle, void *(*entry)(void *), void *arg, void *sp, size_t sp_size) {
+    (void)entry; (void)arg; (void)sp; (void)sp_size;
+    if (handle) { handle->state = STOPPED; }
+    return -1;
+}
+int join_thread(struct ThreadHandle *handle) { if (handle) handle->state = STOPPED; return 0; }
+int detach_thread(struct ThreadHandle *handle) { if (handle) handle->state = STOPPED; return 0; }
+void exit_thread(void) {}
+int stop_thread(struct ThreadHandle *handle) { if (handle) handle->state = STOPPED; return 0; }
+int init_mutex(struct ThreadHandle *handle) { (void)handle; return 0; }
+int destroy_mutex(struct ThreadHandle *handle) { (void)handle; return 0; }
+int lock_mutex(struct ThreadHandle *handle) { (void)handle; return 0; }
+int trylock_mutex(struct ThreadHandle *handle) { (void)handle; return 0; }
+int unlock_mutex(struct ThreadHandle *handle) { (void)handle; return 0; }
+#else
+
 int init_thread_handle(struct ThreadHandle *handle, void *(*entry)(void *), void *arg, void *sp, size_t sp_size) {
     int err1 = init_mutex(handle);
     int err2 = init_thread(handle, entry, arg, sp, sp_size);
@@ -134,3 +157,4 @@ int unlock_mutex(struct ThreadHandle *handle) {
 
     return pthread_mutex_unlock(&handle->mutex);
 }
+#endif

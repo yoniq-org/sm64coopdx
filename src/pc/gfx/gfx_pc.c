@@ -32,6 +32,7 @@
 #include "pc/platform.h"
 
 #include "pc/fs/fs.h"
+#include "gt_renderer.h"
 
 #include "pc/gfx/gfx_cc.h"
 #include "pc/gfx/gfx_pc.h"
@@ -1814,6 +1815,23 @@ static void OPTIMIZE_O3 gfx_run_dl(Gfx* cmd) {
         uint32_t opcode = cmd->words.w0 >> 24;
 
         switch (opcode) {
+            case G_NOOP:
+                if (cmd->words.w1 == GT_GBI_TAG_OPAQUE) {
+                    gfx_flush();
+                    gt_renderer_draw_opaque(&rsp.MP_matrix[0][0], gfx_current_dimensions.x_adjust_ratio);
+                    gfx_rapi->set_depth_test(rendering_state.depth_test);
+                    gfx_rapi->set_depth_mask(rendering_state.depth_mask);
+                    gfx_rapi->set_use_alpha(rendering_state.alpha_blend);
+                    gfx_rapi->set_zmode_decal(rendering_state.decal_mode);
+                } else if (cmd->words.w1 == GT_GBI_TAG_TRANSPARENT) {
+                    gfx_flush();
+                    gt_renderer_draw_transparent(&rsp.MP_matrix[0][0], gfx_current_dimensions.x_adjust_ratio);
+                    gfx_rapi->set_depth_test(rendering_state.depth_test);
+                    gfx_rapi->set_depth_mask(rendering_state.depth_mask);
+                    gfx_rapi->set_use_alpha(rendering_state.alpha_blend);
+                    gfx_rapi->set_zmode_decal(rendering_state.decal_mode);
+                }
+                break;
             // RSP commands:
             case G_MTX:
 #ifdef F3DEX_GBI_2

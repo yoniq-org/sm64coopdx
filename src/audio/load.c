@@ -1961,11 +1961,16 @@ void audio_init() {
     data = gMusicData;
     audio_dma_copy_immediate((uintptr_t) data, gSeqFileHeader, 0x10);
     gSequenceCount = gSeqFileHeader->seqCount;
+#ifdef __EMSCRIPTEN__
+#define ALSEQFILE_HDR_SIZE 8
+#else
+#define ALSEQFILE_HDR_SIZE 4
+#endif
 #if defined(VERSION_EU)
-    size = gSequenceCount * sizeof(ALSeqData) + 4;
+    size = gSequenceCount * sizeof(ALSeqData) + ALSEQFILE_HDR_SIZE;
     size = ALIGN16(size);
 #else
-    size = ALIGN16(gSequenceCount * sizeof(ALSeqData) + 4);
+    size = ALIGN16(gSequenceCount * sizeof(ALSeqData) + ALSEQFILE_HDR_SIZE);
 #endif
     gSeqFileHeader = soundAlloc(&gAudioInitPool, size);
     audio_dma_copy_immediate((uintptr_t) data, gSeqFileHeader, size);
@@ -1975,7 +1980,7 @@ void audio_init() {
     gAlCtlHeader = (ALSeqFile *) buf;
     data = gSoundDataADSR;
     audio_dma_copy_immediate((uintptr_t) data, gAlCtlHeader, 0x10);
-    size = gAlCtlHeader->seqCount * sizeof(ALSeqData) + 4;
+    size = gAlCtlHeader->seqCount * sizeof(ALSeqData) + ALSEQFILE_HDR_SIZE;
     size = ALIGN16(size);
     gCtlEntries = soundAlloc(&gAudioInitPool, gAlCtlHeader->seqCount * sizeof(struct CtlEntry));
     gAlCtlHeader = soundAlloc(&gAudioInitPool, size);
@@ -1985,7 +1990,7 @@ void audio_init() {
     // Load header for TBL (assets/sound_data.tbl.s, i.e. raw data)
     gAlTbl = (ALSeqFile *) buf;
     audio_dma_copy_immediate((uintptr_t) data, gAlTbl, 0x10);
-    size = gAlTbl->seqCount * sizeof(ALSeqData) + 4;
+    size = gAlTbl->seqCount * sizeof(ALSeqData) + ALSEQFILE_HDR_SIZE;
     size = ALIGN16(size);
     gAlTbl = soundAlloc(&gAudioInitPool, size);
 

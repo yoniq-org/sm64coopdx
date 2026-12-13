@@ -1,0 +1,1617 @@
+{
+  "scale": 80,
+  "spawn": {
+    "id": "tech_green",
+    "name": "Tech Green",
+    "desc": "Central lawn facing CULC & Tech Tower",
+    "x": 0,
+    "y": 94.4,
+    "z": 960,
+    "xm": 0,
+    "zm": 12,
+    "yaw": 90
+  },
+  "landmarks": [
+    {
+      "id": "tech_green",
+      "name": "Tech Green",
+      "desc": "Central lawn facing CULC & Tech Tower",
+      "x": 0,
+      "y": 94.4,
+      "z": 960,
+      "xm": 0,
+      "zm": 12,
+      "yaw": 90
+    },
+    {
+      "id": "campanile",
+      "name": "Kessler Campanile",
+      "desc": "Iconic stainless steel spire & swimmable fountain",
+      "x": -5232,
+      "y": 232,
+      "z": 3344,
+      "xm": -65.4,
+      "zm": 41.8,
+      "yaw": -90
+    },
+    {
+      "id": "tech_tower",
+      "name": "Tech Tower",
+      "desc": "Historic 1888 Romanesque red brick landmark with 3D gold TECH sign",
+      "x": 19536,
+      "y": 934.6,
+      "z": 24200,
+      "xm": 244.2,
+      "zm": 302.5,
+      "yaw": 180
+    },
+    {
+      "id": "culc",
+      "name": "Clough Commons (CULC)",
+      "desc": "Modern 5-story commons facing Tech Green",
+      "x": 4192,
+      "y": 173.6,
+      "z": 756,
+      "xm": 52.4,
+      "zm": 9.5,
+      "yaw": 90
+    },
+    {
+      "id": "culc_roof",
+      "name": "CULC Rooftop Garden",
+      "desc": "Panoramic 5th-floor rooftop garden overlooking Tech Green & Atlanta",
+      "x": 6592,
+      "y": 1907.1,
+      "z": -1164,
+      "xm": 82.4,
+      "zm": -14.5,
+      "yaw": -90
+    },
+    {
+      "id": "bobby_dodd",
+      "name": "Bobby Dodd Stadium",
+      "desc": "Historic Grant Field — run across the 50-yard GT logo & stands!",
+      "x": 33120,
+      "y": -336,
+      "z": 21032,
+      "xm": 414,
+      "zm": 262.9,
+      "yaw": 180
+    },
+    {
+      "id": "student_center",
+      "name": "John Lewis Student Center",
+      "desc": "Modern mass-timber & glass terraced student union",
+      "x": -6880,
+      "y": 345.6,
+      "z": 4960,
+      "xm": -86,
+      "zm": 62,
+      "yaw": -120
+    },
+    {
+      "id": "klaus",
+      "name": "Klaus Computing Building",
+      "desc": "Curved silver-glass wings & walkable skybridge",
+      "x": 7440,
+      "y": 32,
+      "z": -21840,
+      "xm": 93,
+      "zm": -273,
+      "yaw": 0
+    },
+    {
+      "id": "kendeda",
+      "name": "Kendeda Building",
+      "desc": "Living Building with giant solar canopy & mass timber",
+      "x": -14000,
+      "y": -280,
+      "z": -35600,
+      "xm": -175,
+      "zm": -445,
+      "yaw": -90
+    },
+    {
+      "id": "crc",
+      "name": "Campus Rec Center & Stamps Field",
+      "desc": "Roe Stamps turf fields overlooking CRC natatorium roof",
+      "x": -47200,
+      "y": 852.8,
+      "z": -18960,
+      "xm": -590,
+      "zm": -237,
+      "yaw": 0
+    },
+    {
+      "id": "fifth_street_bridge",
+      "name": "Fifth Street Bridge",
+      "desc": "Park-topped bridge over I-75/I-85 connecting to Tech Square",
+      "x": 47280,
+      "y": 808,
+      "z": -19680,
+      "xm": 591,
+      "zm": -246,
+      "yaw": 90
+    },
+    {
+      "id": "tech_square",
+      "name": "Tech Square & Coda",
+      "desc": "Coda skyscraper, Scheller Business & Tech Square plaza",
+      "x": 60960,
+      "y": 974.4,
+      "z": -18000,
+      "xm": 762,
+      "zm": -225,
+      "yaw": 130
+    },
+    {
+      "id": "peters_deck",
+      "name": "Peters Parking Deck Courts",
+      "desc": "Walkable rooftop blue tennis & basketball courts",
+      "x": 27968,
+      "y": 161.9,
+      "z": -6104,
+      "xm": 349.6,
+      "zm": -76.3,
+      "yaw": 180
+    },
+    {
+      "id": "brittain",
+      "name": "Brittain Dining Hall & Freshman Hill",
+      "desc": "1928 Collegiate Gothic dining hall on Freshman Hill",
+      "x": 42912,
+      "y": 275.2,
+      "z": 20224,
+      "xm": 536.4,
+      "zm": 252.8,
+      "yaw": -90
+    },
+    {
+      "id": "west_village",
+      "name": "West Village (Willage)",
+      "desc": "West Campus dining commons & plaza",
+      "x": -51680,
+      "y": 473.6,
+      "z": -39680,
+      "xm": -646,
+      "zm": -496,
+      "yaw": -60
+    },
+    {
+      "id": "mccamish",
+      "name": "McCamish Pavilion",
+      "desc": "Georgia Tech basketball arena dome",
+      "x": 28832,
+      "y": -491.2,
+      "z": -50712,
+      "xm": 360.4,
+      "zm": -633.9,
+      "yaw": -110
+    },
+    {
+      "id": "russ_chandler",
+      "name": "Russ Chandler Stadium",
+      "desc": "Georgia Tech baseball diamond & stands",
+      "x": 19680,
+      "y": -640,
+      "z": -24640,
+      "xm": 246,
+      "zm": -308,
+      "yaw": 145
+    },
+    {
+      "id": "nav",
+      "name": "North Ave Apartments",
+      "desc": "North Avenue Apartments courtyard & towers",
+      "x": 43040,
+      "y": 163.2,
+      "z": 39600,
+      "xm": 538,
+      "zm": 495,
+      "yaw": 0
+    },
+    {
+      "id": "skiles",
+      "name": "Skiles Walkway & Quad",
+      "desc": "Iconic Skiles Walkway & central quad",
+      "x": 7920,
+      "y": 572.8,
+      "z": 5760,
+      "xm": 99,
+      "zm": 72,
+      "yaw": 0
+    },
+    {
+      "id": "biotech",
+      "name": "Biotech Quad",
+      "desc": "Petit, Ford ES&T & Marcus Nanotech research quad",
+      "x": 3600,
+      "y": 312,
+      "z": -36400,
+      "xm": 45,
+      "zm": -455,
+      "yaw": 180
+    },
+    {
+      "id": "frat_row",
+      "name": "Frat Row & Techwood Dr",
+      "desc": "Historic Greek Row along Techwood Drive",
+      "x": 34800,
+      "y": -104,
+      "z": -10800,
+      "xm": 435,
+      "zm": -135,
+      "yaw": 180
+    }
+  ],
+  "buildings": [
+    {
+      "n": "Cherry L. Emerson Building",
+      "x": 11,
+      "z": -362,
+      "r": 38
+    },
+    {
+      "n": "College of Computing Building",
+      "x": 5,
+      "z": -301,
+      "r": 37
+    },
+    {
+      "n": "Joseph M. Pettit Microelectronics Research Center",
+      "x": -2,
+      "z": -218,
+      "r": 42
+    },
+    {
+      "n": "John and Joyce Caddell Building",
+      "x": 45,
+      "z": -226,
+      "r": 22
+    },
+    {
+      "n": "Van Leer Building",
+      "x": 15,
+      "z": -128,
+      "r": 51
+    },
+    {
+      "n": "Lamar Allen Sustainable Education Building",
+      "x": -137,
+      "z": -167,
+      "r": 23
+    },
+    {
+      "n": "Pi Kappa Phi",
+      "x": 279,
+      "z": -222,
+      "r": 16
+    },
+    {
+      "n": "Phi Kappa Theta",
+      "x": 313,
+      "z": -222,
+      "r": 15
+    },
+    {
+      "n": "Alpha Tau Omega",
+      "x": 298,
+      "z": -176,
+      "r": 16
+    },
+    {
+      "n": "Beta Theta Pi",
+      "x": 264,
+      "z": -95,
+      "r": 22
+    },
+    {
+      "n": "Sigma Nu",
+      "x": 276,
+      "z": -46,
+      "r": 20
+    },
+    {
+      "n": "Phi Delta Theta",
+      "x": 289,
+      "z": 2,
+      "r": 18
+    },
+    {
+      "n": "Chi Phi",
+      "x": 295,
+      "z": 33,
+      "r": 14
+    },
+    {
+      "n": "Old Civil Engineering Building",
+      "x": 249,
+      "z": 48,
+      "r": 22
+    },
+    {
+      "n": "Colonel Stephen C. Hall Building",
+      "x": 301,
+      "z": 58,
+      "r": 19
+    },
+    {
+      "n": "Georgia Tech Office of Information Technology Engineering Building",
+      "x": 262,
+      "z": 97,
+      "r": 14
+    },
+    {
+      "n": "Holland Building",
+      "x": 254,
+      "z": 156,
+      "r": 31
+    },
+    {
+      "n": "Aaron S. French Building",
+      "x": 256,
+      "z": 190,
+      "r": 26
+    },
+    {
+      "n": "Lyman Hall Building",
+      "x": 295,
+      "z": 185,
+      "r": 19
+    },
+    {
+      "n": "W.C. & Sarah Bradley Building",
+      "x": 263,
+      "z": 227,
+      "r": 17
+    },
+    {
+      "n": "Carnegie Building",
+      "x": 282,
+      "z": 239,
+      "r": 14
+    },
+    {
+      "n": "Bill Moore Student Success Center",
+      "x": 312,
+      "z": 245,
+      "r": 36
+    },
+    {
+      "n": "Burge Parking Deck",
+      "x": 314,
+      "z": 408,
+      "r": 29
+    },
+    {
+      "n": "L. W. Robert Alumni and Faculty House",
+      "x": 350,
+      "z": 402,
+      "r": 23
+    },
+    {
+      "n": "Julis L. Brown Residence Hall",
+      "x": 510,
+      "z": 329,
+      "r": 24
+    },
+    {
+      "n": "John M. Smith Residence Hall",
+      "x": 562,
+      "z": 329,
+      "r": 44
+    },
+    {
+      "n": "Harris Residence Hall",
+      "x": 526,
+      "z": 285,
+      "r": 24
+    },
+    {
+      "n": "Clark Howell Residence Hall",
+      "x": 587,
+      "z": 281,
+      "r": 25
+    },
+    {
+      "n": "Josiah Cloudman Residence Hall",
+      "x": 529,
+      "z": 203,
+      "r": 18
+    },
+    {
+      "n": "Harrison Residence Hall",
+      "x": 585,
+      "z": 210,
+      "r": 27
+    },
+    {
+      "n": "William H. Glenn Residence Hall",
+      "x": 529,
+      "z": 137,
+      "r": 46
+    },
+    {
+      "n": "Donigan Dean Towers Residence Hall",
+      "x": 586,
+      "z": 136,
+      "r": 43
+    },
+    {
+      "n": "Floyd Field Residence Hall",
+      "x": 526,
+      "z": 50,
+      "r": 22
+    },
+    {
+      "n": "Isaac Stiles Hopkins Residence Hall",
+      "x": 559,
+      "z": 65,
+      "r": 23
+    },
+    {
+      "n": "Arthur Hanson Residence Hall",
+      "x": 592,
+      "z": 51,
+      "r": 22
+    },
+    {
+      "n": "Hayes and Gray Houses",
+      "x": 532,
+      "z": -21,
+      "r": 21
+    },
+    {
+      "n": "Christian Campus Fellowship",
+      "x": 529,
+      "z": -105,
+      "r": 15
+    },
+    {
+      "n": "Theta Xi",
+      "x": 527,
+      "z": -133,
+      "r": 18
+    },
+    {
+      "n": "Phi Kappa Sigma",
+      "x": 521,
+      "z": -163,
+      "r": 14
+    },
+    {
+      "n": "Sigma Chi",
+      "x": 466,
+      "z": -115,
+      "r": 18
+    },
+    {
+      "n": "Phi Kappa Tau",
+      "x": 399,
+      "z": -158,
+      "r": 20
+    },
+    {
+      "n": "Lambda Chi Alpha",
+      "x": 458,
+      "z": -177,
+      "r": 17
+    },
+    {
+      "n": "Methodist Center (Wesley Foundation)",
+      "x": 368,
+      "z": -160,
+      "r": 15
+    },
+    {
+      "n": "Alpha Epsilon Pi",
+      "x": 468,
+      "z": 56,
+      "r": 16
+    },
+    {
+      "n": "Westminster Christian Fellowship (WCF)",
+      "x": 463,
+      "z": 23,
+      "r": 15
+    },
+    {
+      "n": "Alpha Delta Pi",
+      "x": 419,
+      "z": 17,
+      "r": 20
+    },
+    {
+      "n": "Catholic Center",
+      "x": 404,
+      "z": -93,
+      "r": 26
+    },
+    {
+      "n": "Alpha Delta Chi",
+      "x": 427,
+      "z": -77,
+      "r": 10
+    },
+    {
+      "n": "Chi Psi",
+      "x": 445,
+      "z": -54,
+      "r": 18
+    },
+    {
+      "n": "Alpha Chi Omega",
+      "x": 419,
+      "z": -28,
+      "r": 18
+    },
+    {
+      "n": "Technology Square Research Building (TSRB)",
+      "x": 669,
+      "z": -300,
+      "r": 45
+    },
+    {
+      "n": "Centergy One",
+      "x": 719,
+      "z": -322,
+      "r": 21
+    },
+    {
+      "n": "Economic Development Building",
+      "x": 764,
+      "z": -95,
+      "r": 38
+    },
+    {
+      "n": "The Historic Academy of Medicine",
+      "x": 985,
+      "z": -410,
+      "r": 23
+    },
+    {
+      "n": "Kappa Alpha",
+      "x": 524,
+      "z": -206,
+      "r": 21
+    },
+    {
+      "n": "Delta Upsilon",
+      "x": 459,
+      "z": -220,
+      "r": 15
+    },
+    {
+      "n": "Sigma Phi Epsilon",
+      "x": 370,
+      "z": -221,
+      "r": 15
+    },
+    {
+      "n": "Grace House",
+      "x": 388,
+      "z": -220,
+      "r": 13
+    },
+    {
+      "n": "Delta Chi",
+      "x": 411,
+      "z": -218,
+      "r": 18
+    },
+    {
+      "n": "Paul H. Heffernan Architecture Archive House",
+      "x": 433,
+      "z": -223,
+      "r": 11
+    },
+    {
+      "n": "Zeta Tau Alpha",
+      "x": 370,
+      "z": -278,
+      "r": 12
+    },
+    {
+      "n": "Alpha Gamma Delta",
+      "x": 397,
+      "z": -278,
+      "r": 18
+    },
+    {
+      "n": "Alpha Sigma Phi",
+      "x": 416,
+      "z": -273,
+      "r": 8
+    },
+    {
+      "n": "Tau Kappa Epsilon",
+      "x": 459,
+      "z": -280,
+      "r": 21
+    },
+    {
+      "n": "Zeta Beta Tau",
+      "x": 450,
+      "z": -356,
+      "r": 19
+    },
+    {
+      "n": "Theta Chi",
+      "x": 461,
+      "z": -327,
+      "r": 16
+    },
+    {
+      "n": "O'Keefe Main Building",
+      "x": 474,
+      "z": -459,
+      "r": 66
+    },
+    {
+      "n": "Alpha Xi Delta",
+      "x": 510,
+      "z": -353,
+      "r": 20
+    },
+    {
+      "n": "Psi Upsilon",
+      "x": 516,
+      "z": -319,
+      "r": 16
+    },
+    {
+      "n": "Phi Gamma Delta",
+      "x": 378,
+      "z": -329,
+      "r": 16
+    },
+    {
+      "n": "Kappa Sigma",
+      "x": 382,
+      "z": -360,
+      "r": 23
+    },
+    {
+      "n": "O'Keefe Storage Facility",
+      "x": 447,
+      "z": -475,
+      "r": 9
+    },
+    {
+      "n": "O'Keefe Gymnasium",
+      "x": 528,
+      "z": -518,
+      "r": 22
+    },
+    {
+      "n": "O'Keefe Custodial Services Building",
+      "x": 457,
+      "z": -518,
+      "r": 18
+    },
+    {
+      "n": "Softball Ticketing Office",
+      "x": 426,
+      "z": -514,
+      "r": 13
+    },
+    {
+      "n": "Shirley Clements Mewborn Field",
+      "x": 381,
+      "z": -509,
+      "r": 18
+    },
+    {
+      "n": "James K. Luck Jr. Facilities Building",
+      "x": 423,
+      "z": -586,
+      "r": 28
+    },
+    {
+      "n": "Luck Building",
+      "x": 467,
+      "z": -622,
+      "r": 16
+    },
+    {
+      "n": "Family Housing Parking Deck",
+      "x": 219,
+      "z": -831,
+      "r": 52
+    },
+    {
+      "n": "Tenth and Home Building C",
+      "x": 187,
+      "z": -883,
+      "r": 30
+    },
+    {
+      "n": "Tenth and Home Building B",
+      "x": 195,
+      "z": -831,
+      "r": 37
+    },
+    {
+      "n": "Tenth and Home Building A",
+      "x": 182,
+      "z": -811,
+      "r": 64
+    },
+    {
+      "n": "Tenth and Home Building D",
+      "x": 148,
+      "z": -879,
+      "r": 26
+    },
+    {
+      "n": "Crum and Forster Building",
+      "x": 813,
+      "z": -116,
+      "r": 13
+    },
+    {
+      "n": "Tenth and Home Building G",
+      "x": 48,
+      "z": -827,
+      "r": 27
+    },
+    {
+      "n": "Graduate Living Center",
+      "x": 61,
+      "z": -813,
+      "r": 41
+    },
+    {
+      "n": "Tenth and Home Building F",
+      "x": 62,
+      "z": -899,
+      "r": 36
+    },
+    {
+      "n": "Tenth and Home Building E",
+      "x": 98,
+      "z": -890,
+      "r": 34
+    },
+    {
+      "n": "President's House",
+      "x": 141,
+      "z": -696,
+      "r": 17
+    },
+    {
+      "n": "Glen P. Robinson, Jr. Building",
+      "x": 59,
+      "z": -572,
+      "r": 81
+    },
+    {
+      "n": "Parker H. Petit Biotechnology Building",
+      "x": 4,
+      "z": -479,
+      "r": 53
+    },
+    {
+      "n": "Ford Motor Company Environmental Science and Technology Building",
+      "x": 124,
+      "z": -462,
+      "r": 70
+    },
+    {
+      "n": "North Campus Parking Deck",
+      "x": -103,
+      "z": -606,
+      "r": 52
+    },
+    {
+      "n": "Bernie Marcus Nanotechnology Building",
+      "x": -99,
+      "z": -466,
+      "r": 57
+    },
+    {
+      "n": "Southern Regional Education Board",
+      "x": -856,
+      "z": -717,
+      "r": 21
+    },
+    {
+      "n": "Eighth Street Apartments West",
+      "x": -761,
+      "z": -608,
+      "r": 43
+    },
+    {
+      "n": "Eighth Street Apartments East",
+      "x": -673,
+      "z": -608,
+      "r": 37
+    },
+    {
+      "n": "Eighth Street Apartments South",
+      "x": -722,
+      "z": -582,
+      "r": 42
+    },
+    {
+      "n": "Georgia Tech Research Corporation",
+      "x": -611,
+      "z": -776,
+      "r": 16
+    },
+    {
+      "n": "Broadband Institute Residential Laboratory",
+      "x": -516,
+      "z": -781,
+      "r": 8
+    },
+    {
+      "n": "Caldwell Residence Hall",
+      "x": -656,
+      "z": -470,
+      "r": 15
+    },
+    {
+      "n": "Folk Residence Hall",
+      "x": -696,
+      "z": -470,
+      "r": 15
+    },
+    {
+      "n": "Curran Street Parking Deck",
+      "x": -759,
+      "z": -498,
+      "r": 47
+    },
+    {
+      "n": "Georgia Tech School of Music - Couch Building",
+      "x": -665,
+      "z": -396,
+      "r": 39
+    },
+    {
+      "n": "Zbar Residence Hall",
+      "x": -692,
+      "z": -315,
+      "r": 38
+    },
+    {
+      "n": "Architecture East",
+      "x": 181,
+      "z": -144,
+      "r": 41
+    },
+    {
+      "n": "Delta Tau Delta",
+      "x": 233,
+      "z": -148,
+      "r": 16
+    },
+    {
+      "n": "Sigma Alpha Epsilon",
+      "x": 259,
+      "z": -159,
+      "r": 15
+    },
+    {
+      "n": "Phi Mu",
+      "x": 236,
+      "z": -224,
+      "r": 17
+    },
+    {
+      "n": "Pi Kappa Alpha",
+      "x": 191,
+      "z": -226,
+      "r": 16
+    },
+    {
+      "n": "Savant Building",
+      "x": 191,
+      "z": 284,
+      "r": 16
+    },
+    {
+      "n": "Swann Building",
+      "x": 190,
+      "z": 327,
+      "r": 26
+    },
+    {
+      "n": "L. W. Chapin Building",
+      "x": 201,
+      "z": 148,
+      "r": 16
+    },
+    {
+      "n": "D. M. Smith Building",
+      "x": 202,
+      "z": 112,
+      "r": 19
+    },
+    {
+      "n": "John Saylor Coon Building",
+      "x": 137,
+      "z": 202,
+      "r": 44
+    },
+    {
+      "n": "Engineering Science and Mechanics Building",
+      "x": 142,
+      "z": 288,
+      "r": 25
+    },
+    {
+      "n": "Montgomery Knight Building",
+      "x": 114,
+      "z": 304,
+      "r": 43
+    },
+    {
+      "n": "Daniel Guggenheim School of Aerospace Engineering",
+      "x": 144,
+      "z": 338,
+      "r": 16
+    },
+    {
+      "n": "Flag Building (Charles A. Smithgall Jr. Building)",
+      "x": -205,
+      "z": 34,
+      "r": 31
+    },
+    {
+      "n": "Joseph B. Whitehead Student Health Center",
+      "x": -535,
+      "z": -18,
+      "r": 32
+    },
+    {
+      "n": "Whitehead - Pharmacy",
+      "x": -539,
+      "z": -8,
+      "r": 10
+    },
+    {
+      "n": "Campus Recreation Parking Deck",
+      "x": -610,
+      "z": -170,
+      "r": 86
+    },
+    {
+      "n": "William R. and Jeanette S. Maulding Residence Hall",
+      "x": -760,
+      "z": -257,
+      "r": 47
+    },
+    {
+      "n": "Nelson-Shell Residence Hall",
+      "x": -748,
+      "z": -385,
+      "r": 59
+    },
+    {
+      "n": "Wrek Transmitter & Tower",
+      "x": -825,
+      "z": -393,
+      "r": 5
+    },
+    {
+      "n": "Fulmer Residence Hall",
+      "x": -606,
+      "z": -439,
+      "r": 15
+    },
+    {
+      "n": "Louise M. Fitten Hall",
+      "x": -591,
+      "z": -394,
+      "r": 14
+    },
+    {
+      "n": "Harold E. Montag Residence Hall",
+      "x": -609,
+      "z": -354,
+      "r": 15
+    },
+    {
+      "n": "Y. Frank Freeman Residence Hall",
+      "x": -610,
+      "z": -321,
+      "r": 21
+    },
+    {
+      "n": "Colonel Frank F. Groseclose Building",
+      "x": -406,
+      "z": -115,
+      "r": 30
+    },
+    {
+      "n": "ISyE Annex",
+      "x": -404,
+      "z": -66,
+      "r": 24
+    },
+    {
+      "n": "Instructional Center",
+      "x": -364,
+      "z": -84,
+      "r": 36
+    },
+    {
+      "n": "J. Erskine Love Manufacturing Building",
+      "x": -399,
+      "z": -214,
+      "r": 56
+    },
+    {
+      "n": "Fuller E. Callaway Jr. Manufacturing Research Center",
+      "x": -371,
+      "z": -325,
+      "r": 53
+    },
+    {
+      "n": "Manufacturing Related Disciplines Complex",
+      "x": -292,
+      "z": -256,
+      "r": 57
+    },
+    {
+      "n": "Ken Byers Tennis Complex",
+      "x": 280,
+      "z": -723,
+      "r": 51
+    },
+    {
+      "n": "Brock Football Practice Facility",
+      "x": 222,
+      "z": -462,
+      "r": 60
+    },
+    {
+      "n": "Georgia Tech Grants and Contracts",
+      "x": -581,
+      "z": -779,
+      "r": 17
+    },
+    {
+      "n": "Institute of Paper Science and Technology",
+      "x": -669,
+      "z": -699,
+      "r": 46
+    },
+    {
+      "n": "John Patrick Crecine Apartments",
+      "x": -576,
+      "z": -602,
+      "r": 48
+    },
+    {
+      "n": "Center Street Apartments",
+      "x": -467,
+      "z": -626,
+      "r": 41
+    },
+    {
+      "n": "Center Street Apartments",
+      "x": -407,
+      "z": -569,
+      "r": 58
+    },
+    {
+      "n": "Georgia Tech Research Institute North Building",
+      "x": -380,
+      "z": -710,
+      "r": 34
+    },
+    {
+      "n": "Georgia Tech Research Institute South Building",
+      "x": -380,
+      "z": -629,
+      "r": 34
+    },
+    {
+      "n": "Centennial Research Building",
+      "x": -281,
+      "z": -701,
+      "r": 35
+    },
+    {
+      "n": "Baker Building",
+      "x": -201,
+      "z": -592,
+      "r": 43
+    },
+    {
+      "n": "Facilities Motor Pool",
+      "x": 10,
+      "z": -702,
+      "r": 11
+    },
+    {
+      "n": "Landscape & Construction",
+      "x": -6,
+      "z": -675,
+      "r": 12
+    },
+    {
+      "n": "Solid Waste & Recycling",
+      "x": -21,
+      "z": -663,
+      "r": 19
+    },
+    {
+      "n": "Old Area 2",
+      "x": 18,
+      "z": -688,
+      "r": 12
+    },
+    {
+      "n": "Facilities Waste Storage",
+      "x": 29,
+      "z": -713,
+      "r": 12
+    },
+    {
+      "n": "President\"s Cottage",
+      "x": 52,
+      "z": -700,
+      "r": 6
+    },
+    {
+      "n": "Landscape Offices",
+      "x": 38,
+      "z": -680,
+      "r": 9
+    },
+    {
+      "n": "Machine Shop",
+      "x": 54,
+      "z": -672,
+      "r": 17
+    },
+    {
+      "n": "U.A. Whitaker Building",
+      "x": 45,
+      "z": -423,
+      "r": 41
+    },
+    {
+      "n": "Softball Dugout",
+      "x": 375,
+      "z": -486,
+      "r": 7
+    },
+    {
+      "n": "Robert H. Ferst Center for the Arts",
+      "x": -174,
+      "z": -49,
+      "r": 39
+    },
+    {
+      "n": "Bunger-Henry Building",
+      "x": -93,
+      "z": -108,
+      "r": 36
+    },
+    {
+      "n": "Student Center Parking Deck",
+      "x": -300,
+      "z": 52,
+      "r": 66
+    },
+    {
+      "n": "Georgia Tech Human Resources Building",
+      "x": -492,
+      "z": 144,
+      "r": 21
+    },
+    {
+      "n": "Business Services Building",
+      "x": -381,
+      "z": 199,
+      "r": 37
+    },
+    {
+      "n": "Printing and Copying Services",
+      "x": -753,
+      "z": -6,
+      "r": 41
+    },
+    {
+      "n": "Ivan Allen College of Liberal Arts",
+      "x": -639,
+      "z": 69,
+      "r": 31
+    },
+    {
+      "n": "Office of Information Technology Planning and Programming",
+      "x": -843,
+      "z": -139,
+      "r": 29
+    },
+    {
+      "n": "Walter H. Hopkins Building",
+      "x": -788,
+      "z": -71,
+      "r": 37
+    },
+    {
+      "n": "North Avenue Apartments West",
+      "x": 508,
+      "z": 451,
+      "r": 42
+    },
+    {
+      "n": "North Avenue Apartments Gym",
+      "x": 584,
+      "z": 509,
+      "r": 21
+    },
+    {
+      "n": "North Avenue Apartments South",
+      "x": 535,
+      "z": 578,
+      "r": 53
+    },
+    {
+      "n": "North Avenue Apartments East",
+      "x": 591,
+      "z": 572,
+      "r": 57
+    },
+    {
+      "n": "North Avenue Apartments South Parking Deck",
+      "x": 552,
+      "z": 662,
+      "r": 45
+    },
+    {
+      "n": "Phi Sigma Kappa",
+      "x": 505,
+      "z": -276,
+      "r": 15
+    },
+    {
+      "n": "Boggs Chemistry Building",
+      "x": -223,
+      "z": -91,
+      "r": 62
+    },
+    {
+      "n": "William Emerson Building",
+      "x": 312,
+      "z": 171,
+      "r": 17
+    },
+    {
+      "n": "Commander Building",
+      "x": -610,
+      "z": -466,
+      "r": 11
+    },
+    {
+      "n": "Armstrong Residence Hall",
+      "x": -580,
+      "z": -497,
+      "r": 15
+    },
+    {
+      "n": "Hefner Residence Hall",
+      "x": -612,
+      "z": -497,
+      "r": 16
+    },
+    {
+      "n": "Zelnak Basketball Practice Facility",
+      "x": 467,
+      "z": -582,
+      "r": 31
+    },
+    {
+      "n": "George W. and Irene K. Woodruff Residence Hall South",
+      "x": -852,
+      "z": -463,
+      "r": 31
+    },
+    {
+      "n": "George W. and Irene K. Woodruff Residence Hall North",
+      "x": -854,
+      "z": -521,
+      "r": 28
+    },
+    {
+      "n": "CREATE-X",
+      "x": -877,
+      "z": -496,
+      "r": 28
+    },
+    {
+      "n": "Barnes & Noble Bookstore @ Georgia Tech",
+      "x": 819,
+      "z": -189,
+      "r": 39
+    },
+    {
+      "n": "Daniel Environmental Engineering Laboratory; Daniel Lab Addition",
+      "x": 307,
+      "z": 108,
+      "r": 17
+    },
+    {
+      "n": "Georgia Tech Landscaping/Facilities Building",
+      "x": 390,
+      "z": -582,
+      "r": 14
+    },
+    {
+      "n": "Architecture West",
+      "x": 118,
+      "z": -159,
+      "r": 31
+    },
+    {
+      "n": "Jesse W. Mason Building",
+      "x": -118,
+      "z": -223,
+      "r": 46
+    },
+    {
+      "n": "Capital Assets Accounting Staging",
+      "x": -572,
+      "z": 110,
+      "r": 26
+    },
+    {
+      "n": "Solar Charging Station",
+      "x": -351,
+      "z": -188,
+      "r": 3
+    },
+    {
+      "n": "Environmental Science, Health, and Safety",
+      "x": -685,
+      "z": 34,
+      "r": 29
+    },
+    {
+      "n": "GT Leadership Challenge Course Pavilion",
+      "x": -462,
+      "z": -417,
+      "r": 20
+    },
+    {
+      "n": "Tower 3",
+      "x": -422,
+      "z": -438,
+      "r": 4
+    },
+    {
+      "n": "Tower 2",
+      "x": -403,
+      "z": -415,
+      "r": 4
+    },
+    {
+      "n": "Tower 1",
+      "x": -427,
+      "z": -397,
+      "r": 4
+    },
+    {
+      "n": "ORGT Storage",
+      "x": -711,
+      "z": -150,
+      "r": 8
+    },
+    {
+      "n": "ORGT Storage",
+      "x": -716,
+      "z": -138,
+      "r": 15
+    },
+    {
+      "n": "Glenn-Towers Connector",
+      "x": 559,
+      "z": 103,
+      "r": 11
+    },
+    {
+      "n": "Rodger A. and Helen B. Krone Engineered Biosystems Building",
+      "x": -98,
+      "z": -682,
+      "r": 56
+    },
+    {
+      "n": "Tower 4",
+      "x": -455,
+      "z": -481,
+      "r": 4
+    },
+    {
+      "n": "Georgia Tech Police",
+      "x": -555,
+      "z": -725,
+      "r": 40
+    },
+    {
+      "n": "CRC Competative Sports Storage",
+      "x": -730,
+      "z": -166,
+      "r": 11
+    },
+    {
+      "n": "High Performance Computing Center",
+      "x": 858,
+      "z": -115,
+      "r": 34
+    },
+    {
+      "n": "Exhibition Hall",
+      "x": -399,
+      "z": 7,
+      "r": 43
+    },
+    {
+      "n": "Alpha Phi",
+      "x": 428,
+      "z": 54,
+      "r": 19
+    },
+    {
+      "n": "The Pavilion",
+      "x": -337,
+      "z": -17,
+      "r": 17
+    },
+    {
+      "n": "The Pavilion",
+      "x": -298,
+      "z": -13,
+      "r": 18
+    },
+    {
+      "n": "Jimmy John's",
+      "x": -293,
+      "z": -46,
+      "r": 9
+    },
+    {
+      "n": "Kappa Alpha Theta",
+      "x": 528,
+      "z": -277,
+      "r": 19
+    },
+    {
+      "n": "Dalney Street Office Building",
+      "x": -290,
+      "z": -562,
+      "r": 44
+    },
+    {
+      "n": "Dalney Street Parking Deck",
+      "x": -290,
+      "z": -600,
+      "r": 45
+    },
+    {
+      "n": "Veteran's Resource Center",
+      "x": 96,
+      "z": -533,
+      "r": 19
+    },
+    {
+      "n": "Dunkin'",
+      "x": -305,
+      "z": -47,
+      "r": 10
+    },
+    {
+      "n": "Reck Garage",
+      "x": -58,
+      "z": 134,
+      "r": 9
+    },
+    {
+      "n": "George Tower | Scheller Tower",
+      "x": 858,
+      "z": -285,
+      "r": 62
+    },
+    {
+      "n": "Delta Sigma Phi",
+      "x": 445,
+      "z": -133,
+      "r": 17
+    },
+    {
+      "n": "William Vernon Skiles Building",
+      "x": 100,
+      "z": 117,
+      "r": 46
+    },
+    {
+      "n": "Howey Building",
+      "x": -70,
+      "z": -305,
+      "r": 37
+    },
+    {
+      "n": "Howey Building",
+      "x": -124,
+      "z": -305,
+      "r": 35
+    },
+    {
+      "n": "Weber Space Science & Technology Building III",
+      "x": 92,
+      "z": 222,
+      "r": 21
+    },
+    {
+      "n": "Weber Space Science and Technology Building I",
+      "x": 65,
+      "z": 194,
+      "r": 30
+    },
+    {
+      "n": "Jack C. Stein and Goldin Houses",
+      "x": 531,
+      "z": -72,
+      "r": 21
+    },
+    {
+      "n": "Kenneth Gordon Matheson Residence Hall",
+      "x": 535,
+      "z": 16,
+      "r": 30
+    },
+    {
+      "n": "Perry Residence Hall",
+      "x": 581,
+      "z": 19,
+      "r": 21
+    },
+    {
+      "n": "Georgia Tech Hotel & Conference Center",
+      "x": 740,
+      "z": -188,
+      "r": 45
+    },
+    {
+      "n": "Global Learning & Conference Center",
+      "x": 678,
+      "z": -185,
+      "r": 49
+    },
+    {
+      "n": "Technology Square Parking Deck",
+      "x": 720,
+      "z": -104,
+      "r": 47
+    },
+    {
+      "n": "North Avenue Apartments North",
+      "x": 567,
+      "z": 446,
+      "r": 55
+    },
+    {
+      "n": "North Avenue Dining Hall",
+      "x": 559,
+      "z": 400,
+      "r": 37
+    },
+    {
+      "n": "Rich Computer Center Building",
+      "x": 216,
+      "z": -60,
+      "r": 42
+    },
+    {
+      "n": "Thomas Hinman Highbay Research Building",
+      "x": 217,
+      "z": -16,
+      "r": 36
+    }
+  ]
+}

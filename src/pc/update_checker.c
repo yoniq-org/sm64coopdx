@@ -1,4 +1,10 @@
 #include <stdio.h>
+#if defined(__EMSCRIPTEN__)
+#include "update_checker.h"
+bool gUpdateMessage = false;
+void show_update_popup(void) {}
+void check_for_updates(void) {}
+#else
 #if defined(_WIN32)
 #include <windows.h>
 #include <wininet.h>
@@ -195,3 +201,4 @@ void check_for_updates(void) {
         gUpdateMessage = true;
     }
 }
+#endif

@@ -21,6 +21,10 @@
 
 #ifdef OSX_BUILD
 #include <SDL2/SDL_opengl.h>
+#elif defined(__EMSCRIPTEN__)
+#include <emscripten.h>
+#include <emscripten/html5.h>
+#include <GLES3/gl3.h>
 #else
 #include <SDL2/SDL_opengles2.h>
 #endif
@@ -129,7 +133,18 @@ static void gfx_sdl_init(const char *window_title) {
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 
-#ifdef USE_GLES
+#ifdef __EMSCRIPTEN__
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+    int cw = 1280, ch = 720;
+    emscripten_get_canvas_element_size("#canvas", &cw, &ch);
+    if (cw > 0 && ch > 0) {
+        configWindow.w = cw;
+        configWindow.h = ch;
+    }
+    configWindow.fullscreen = false;
+#elif defined(USE_GLES)
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);  // These attributes allow for hardware acceleration on RPis.
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
@@ -156,6 +171,9 @@ static void gfx_sdl_init(const char *window_title) {
 }
 
 bool gfx_sdl_check_opengl_compatibility(void) {
+#ifdef __EMSCRIPTEN__
+    return true;
+#endif
     if (!(SDL_WasInit(SDL_INIT_VIDEO) & SDL_INIT_VIDEO)) {
         if (SDL_InitSubSystem(SDL_INIT_VIDEO) != 0) {
             return false;
@@ -194,6 +212,20 @@ static void gfx_sdl_main_loop(void (*run_one_game_iter)(void)) {
 }
 
 static void gfx_sdl_get_dimensions(uint32_t *width, uint32_t *height) {
+#ifdef __EMSCRIPTEN__
+    int cw = 0, ch = 0;
+    emscripten_get_canvas_element_size("#canvas", &cw, &ch);
+    if (cw > 0 && ch > 0) {
+        int ww = 0, wh = 0;
+        SDL_GetWindowSize(wnd, &ww, &wh);
+        if (ww != cw || wh != ch) {
+            SDL_SetWindowSize(wnd, cw, ch);
+        }
+        if (width) *width = cw;
+        if (height) *height = ch;
+        return;
+    }
+#endif
     int w, h;
     SDL_GetWindowSize(wnd, &w, &h);
     if (width) *width = w;

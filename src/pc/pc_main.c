@@ -63,12 +63,17 @@
 #endif
 
 #include "pc/mumble/mumble.h"
+#include "pc/gt_campus.h"
 
 #if defined(_WIN32)
 #include <windows.h>
 #endif
 
 #include <SDL2/SDL.h>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#include <emscripten/html5.h>
+#endif
 
 extern Vp gViewportFullscreen;
 
@@ -500,6 +505,61 @@ void* main_game_init(UNUSED void* dummy) {
     return NULL;
 }
 
+#ifdef __EMSCRIPTEN__
+static f64 sWebLastTime = 0.0;
+static f64 sWebAccum = 0.0;
+static bool sWebHasFirstTick = false;
+
+void web_main_loop_iter(void) {
+    debug_context_reset();
+    CTX_BEGIN(CTX_TOTAL);
+
+    f64 now = clock_elapsed_f64();
+    if (!sWebHasFirstTick) {
+        sWebLastTime = now;
+        sWebAccum = sFrameTime;
+        sWebHasFirstTick = true;
+    }
+    f64 dt = now - sWebLastTime;
+    sWebLastTime = now;
+    if (dt > 0.1) { dt = 0.1; }
+    sWebAccum += dt;
+
+    int ticks = 0;
+    while (sWebAccum >= sFrameTime && ticks < 2) {
+        sWebAccum -= sFrameTime;
+        CTX_EXTENT(CTX_NETWORK, network_update);
+        CTX_EXTENT(CTX_INTERP, patch_interpolations_before);
+        CTX_EXTENT(CTX_GAME_LOOP, game_loop_one_iteration);
+        CTX_EXTENT(CTX_SMLUA, smlua_update);
+        if (gAudioThread.state == INVALID) {
+            CTX_EXTENT(CTX_AUDIO, buffer_audio);
+        }
+        ticks++;
+    }
+    if (sWebAccum >= sFrameTime) { sWebAccum = 0.0; }
+
+    f32 delta = clamp((f32)(sWebAccum / sFrameTime), 0.f, 1.f);
+    gRenderingInterpolated = true;
+    gFramePercentage = delta;
+    gRenderingDelta = delta;
+
+    gfx_start_frame();
+    if (!gSkipInterpolationTitleScreen) { patch_interpolations(delta); }
+    send_display_list(gGfxSPTask);
+    gfx_end_frame_render();
+    gfx_display_frame();
+    gRenderingInterpolated = false;
+
+    sDrawnFrames++;
+    if (now >= sFpsTimeLast + 1.0) {
+        compute_fps(now);
+    }
+
+    CTX_END(CTX_TOTAL);
+}
+#endif
+
 int main(int argc, char *argv[]) {
     // handle terminal arguments
     if (!parse_cli_opts(argc, argv)) { return 0; }
@@ -611,6 +671,41 @@ int main(int argc, char *argv[]) {
     }
 
     // main loop
+#ifdef __EMSCRIPTEN__
+    // Browser-friendly controls: WASD Move, Space/L Jump(A), F/E/, Dive/Punch(B), LShift/K Crouch/LongJump(Z), Q/R Camera, Enter Pause
+    configKeyA[0]     = 0x0039; configKeyA[1]     = 0x0026; configKeyA[2]     = 0x1000;
+    configKeyB[0]     = 0x0021; configKeyB[1]     = 0x0012; configKeyB[2]     = 0x0033;
+    configKeyZ[0]     = 0x002A; configKeyZ[1]     = 0x0025; configKeyZ[2]     = 0x101A;
+    configKeyL[0]     = 0x0010; configKeyL[1]     = 0x1009; configKeyL[2]     = VK_INVALID;
+    configKeyR[0]     = 0x0013; configKeyR[1]     = 0x100A; configKeyR[2]     = 0x101B;
+    configKeyStart[0] = 0x001C; configKeyStart[1] = 0x0019; configKeyStart[2] = 0x1006;
+    configKeyChat[0]  = 0x0014; configKeyChat[1]  = VK_INVALID; configKeyChat[2] = VK_INVALID;
+    configKeyDisconnect[0] = VK_INVALID;
+    controller_reconfigure();
+
+    extern void djui_panel_do_host(bool reconnecting, bool playSound);
+    configNetworkSystem = NS_SOCKET;
+    configAmountOfPlayers = 1;
+    configSkipIntro = 1;
+    configEnableFreeCamera = true;
+    configFreeCameraAnalog = false;
+    configFreeCameraLCentering = true;
+    configFreeCameraHasCollision = true;
+    configFreeCameraXSens = 60;
+    configFreeCameraYSens = 50;
+    configFreeCameraAggr = 0;
+    configDrawDistance = 6;
+
+    // Initialize Georgia Tech Campus WebGL2 Renderer & Float Collision Engine
+    gt_campus_init();
+
+    static struct Object sWebHackyObject = { 0 };
+    gMarioStates[0].marioObj = &sWebHackyObject;
+    djui_panel_do_host(false, false);
+
+    emscripten_set_main_loop(web_main_loop_iter, 0, 1);
+    return 0;
+#else
     while (true) {
         debug_context_reset();
         CTX_BEGIN(CTX_TOTAL);
@@ -630,6 +725,7 @@ int main(int argc, char *argv[]) {
 #endif
         djui_lua_profiler_update();
     }
+#endif
 
     return 0;
 }

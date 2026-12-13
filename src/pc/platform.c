@@ -296,6 +296,35 @@ static void sys_fatal_impl(const char *msg) {
 
 #include <SDL2/SDL.h>
 
+#ifdef __EMSCRIPTEN__
+#include <sys/stat.h>
+
+const char *sys_user_path(void) {
+    static char path[SYS_MAX_PATH] = "/sm64/user";
+    mkdir("/sm64", 0755);
+    mkdir("/sm64/user", 0755);
+    return path;
+}
+
+const char *sys_resource_path(void) {
+    return "/sm64";
+}
+
+const char *sys_exe_path_dir(void) {
+    return "/sm64";
+}
+
+const char *sys_exe_path_file(void) {
+    return "/sm64/sm64coopdx";
+}
+
+static void sys_fatal_impl(const char *msg) {
+    fprintf(stderr, "FATAL ERROR:\n%s\n", msg);
+    fflush(stderr);
+    exit(1);
+}
+#else
+
 const char *sys_user_path(void) {
     static char path[SYS_MAX_PATH] = { 0 };
     if ('\0' != path[0]) { return path; }
@@ -390,4 +419,5 @@ static void sys_fatal_impl(const char *msg) {
     exit(1);
 }
 
+#endif
 #endif

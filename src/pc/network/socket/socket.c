@@ -135,6 +135,12 @@ static int socket_receive(SOCKET socket, struct sockaddr_in6* rxAddr, u8* buffer
 }
 
 static bool ns_socket_initialize(enum NetworkType networkType, UNUSED bool reconnecting) {
+#ifdef __EMSCRIPTEN__
+    // Browser single-player local server: no raw UDP socket needed
+    (void)networkType;
+    LOG_INFO("web local loopback network initialized");
+    return true;
+#else
     // sanity check port
     unsigned int port = (networkType == NT_CLIENT) ? configJoinPort : configHostPort;
     if (port == 0) { port = DEFAULT_PORT; }
@@ -192,6 +198,7 @@ static bool ns_socket_initialize(enum NetworkType networkType, UNUSED bool recon
 
     // success
     return true;
+#endif
 }
 
 static s64 ns_socket_get_id(UNUSED u8 localId) {
@@ -230,6 +237,9 @@ static bool ns_socket_match_addr(void* addr1, void* addr2) {
 }
 
 static void ns_socket_update(void) {
+#ifdef __EMSCRIPTEN__
+    return;
+#endif
     if (gNetworkType == NT_NONE) { return; }
     do {
         // receive packet
@@ -244,6 +254,10 @@ static void ns_socket_update(void) {
 }
 
 static int ns_socket_send(u8 localIndex, void* address, u8* data, u16 dataLength) {
+#ifdef __EMSCRIPTEN__
+    (void)localIndex; (void)address; (void)data; (void)dataLength;
+    return NO_ERROR;
+#endif
     if (localIndex != 0) {
         if (gNetworkType == NT_SERVER && gNetworkPlayers[localIndex].type != NPT_CLIENT) { return SOCKET_ERROR; }
         if (gNetworkType == NT_CLIENT && gNetworkPlayers[localIndex].type != NPT_SERVER) { return SOCKET_ERROR; }

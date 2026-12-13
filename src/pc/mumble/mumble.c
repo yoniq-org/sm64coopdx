@@ -2,6 +2,13 @@
 
 #include "mumble.h"
 
+#ifdef __EMSCRIPTEN__
+void mumble_init(void) {}
+void mumble_update(void) {}
+void mumble_update_menu(void) {}
+bool should_update_context(void) { return false; }
+#else
+
 #include "engine/math_util.h"
 
 #include "game/level_update.h"
@@ -196,3 +203,4 @@ bool should_update_context() {
 
 	return true;
 }
+#endif

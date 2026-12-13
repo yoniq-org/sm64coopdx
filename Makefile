@@ -30,6 +30,9 @@ LUA_UNSAFE ?= 0
 # Build for the N64 (turn this off for ports)
 TARGET_N64 = 0
 
+# Build for WebAssembly (Emscripten)
+TARGET_WEB ?= 0
+
 # Build and optimize for Raspberry Pi(s)
 TARGET_RPI ?= 0
 
@@ -164,7 +167,14 @@ ifneq ($(TARGET_BITS),0)
   BITS := -m$(TARGET_BITS)
 endif
 
-ifeq ($(WINDOWS_AUTO_BUILDER),1)
+ifeq ($(TARGET_WEB),1)
+  CC      := emcc
+  CXX     := em++
+  CPP     := gcc -E -P -x c
+  AR      := emar
+  EXTRA_CFLAGS += -Wno-unused-function -Wno-unused-variable -Wno-unknown-warning-option -Wno-self-assign -Wno-unknown-pragmas -Wno-unused-result -Wno-deprecated-non-prototype -Wno-incompatible-pointer-types-discards-qualifiers
+  EXTRA_CPP_FLAGS += -std=c++17
+else ifeq ($(WINDOWS_AUTO_BUILDER),1)
   export SHELL=sh.exe
 
   ifeq ($(TARGET_BITS),32)
@@ -318,6 +328,19 @@ ifeq ($(TARGET_RK3588),1)
   OPT_FLAGS := -march=armv8.2-a+crc+simd -mtune=cortex-a76 -O3
 endif
 
+ifeq ($(TARGET_WEB),1)
+  $(info Compiling for WebAssembly / Emscripten)
+  DISCORD_SDK := 0
+  COOPNET := 0
+  UPDATER := 0
+  ICON := 0
+  USE_APP := 0
+  COMPILER := clang
+  DEFINES += USE_GLES=1 TARGET_WEB=1
+  OPT_FLAGS := -O2
+  DEBUG_INFO_LEVEL := 0
+endif
+
 # Set BITS (32/64) to compile for
 OPT_FLAGS += $(BITS)
 
@@ -438,18 +461,23 @@ _ := $(shell $(PYTHON) $(TOOLS_DIR)/copy_extended_sounds.py)
 # Target Executable and Sources                                                #
 #==============================================================================#
 
-BUILD_DIR_BASE := build
 # BUILD_DIR is the location where all build artifacts are placed
-BUILD_DIR := $(BUILD_DIR_BASE)/$(VERSION)_pc
-
-ifeq ($(WINDOWS_BUILD),1)
+ifeq ($(TARGET_WEB),1)
+  BUILD_DIR_BASE := web/build
+  BUILD_DIR := web/build
+  EXE := $(BUILD_DIR)/sm64coopdx.js
+else
+  BUILD_DIR_BASE := build
+  BUILD_DIR := $(BUILD_DIR_BASE)/$(VERSION)_pc
+  ifeq ($(WINDOWS_BUILD),1)
 	EXE := $(BUILD_DIR)/sm64coopdx.exe
-else # Linux builds/binary namer
+  else # Linux builds/binary namer
 	ifeq ($(TARGET_RPI),1)
 		EXE := $(BUILD_DIR)/sm64coopdx.arm
 	else
 		EXE := $(BUILD_DIR)/sm64coopdx
 	endif
+  endif
 endif
 
 ifeq ($(TARGET_RK3588),1)
@@ -614,7 +642,14 @@ ifeq ($(OSX_BUILD),1)
   AS := i686-w64-mingw32-as
 endif
 
-ifeq ($(WINDOWS_AUTO_BUILDER),1)
+ifeq ($(TARGET_WEB),1)
+  CC      := emcc
+  CXX     := em++
+  CPP     := gcc -E -P -x c
+  AR      := emar
+  EXTRA_CFLAGS += -Wno-unused-function -Wno-unused-variable -Wno-unknown-warning-option -Wno-self-assign -Wno-unknown-pragmas -Wno-unused-result -Wno-deprecated-non-prototype -Wno-incompatible-pointer-types-discards-qualifiers
+  EXTRA_CPP_FLAGS += -std=c++17
+else ifeq ($(WINDOWS_AUTO_BUILDER),1)
   CC      := cc
   CXX     := g++
 else ifeq ($(COMPILER),gcc)
@@ -722,6 +757,10 @@ ifeq ($(WINDOWS_BUILD),1)
   BACKEND_LDFLAGS += -lsetupapi -ldinput8 -luser32 -lgdi32 -limm32 -lole32 -loleaut32 -lshell32 -lwinmm -lversion -luuid -static
 endif
 
+ifeq ($(TARGET_WEB),1)
+  BACKEND_CFLAGS += -DHAVE_SDL2=1 -sUSE_SDL=2 -sUSE_ZLIB=1
+  BACKEND_LDFLAGS += --profiling-funcs -sUSE_SDL=2 -sUSE_ZLIB=1 -sMAX_WEBGL_VERSION=2 -sMIN_WEBGL_VERSION=2 -sFULL_ES3=1 -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=268435456 -sSTACK_SIZE=4194304 -sFORCE_FILESYSTEM=1 -sEXPORTED_RUNTIME_METHODS='["FS","ccall","cwrap","UTF8ToString","stringToUTF8","callMain","HEAPF32"]' -sEXPORTED_FUNCTIONS='["_main","_malloc","_free","_gt_teleport_mario","_gt_get_mario_pos","_gt_set_time_of_day","_gt_get_time_of_day","_gt_toggle_camera_mode","_gt_set_mouse_camera","_gt_set_camera_distance","_gt_set_camera_angle"]' -sNO_EXIT_RUNTIME=1
+else
 # SDL2 Flags
 ifeq ($(WINDOWS_BUILD),1)
   BACKEND_LDFLAGS += -lglew32 -lglu32 -lopengl32
@@ -753,6 +792,7 @@ ifeq ($(WINDOWS_BUILD),1)
   BACKEND_LDFLAGS += `$(SDLCONFIG) --static-libs` -lsetupapi -luser32 -limm32 -lole32 -loleaut32 -lshell32 -lshlwapi -lwinmm -lversion
 else
   BACKEND_LDFLAGS += `$(SDLCONFIG) --libs`
+endif
 endif
 
 C_DEFINES += $(foreach d,$(DEFINES),-D$(d))
@@ -802,7 +842,9 @@ ifeq ($(TARGET_N64),1)
   endif
 endif
 
-ifeq ($(WINDOWS_BUILD),1)
+ifeq ($(TARGET_WEB),1)
+  LDFLAGS := $(OPT_FLAGS) $(BACKEND_LDFLAGS) -Llib/lua/web -llua53
+else ifeq ($(WINDOWS_BUILD),1)
   LDFLAGS := $(BITS) -march=$(TARGET_ARCH) -Llib -lpthread $(BACKEND_LDFLAGS) -static -mconsole
   ifeq ($(CROSS),)
     LDFLAGS += -no-pie
@@ -820,7 +862,9 @@ endif
 
 # used by crash handler and loading screen on linux
 ifeq ($(WINDOWS_BUILD),0)
-  LDFLAGS += -rdynamic -ldl -pthread
+  ifeq ($(TARGET_WEB),0)
+    LDFLAGS += -rdynamic -ldl -pthread
+  endif
 endif
 
 # icon
@@ -851,7 +895,7 @@ ifeq ($(ASAN),1)
 endif
 
 # Coop specific libraries
-
+ifeq ($(TARGET_WEB),0)
 # Zlib
 LDFLAGS += -lz
 
@@ -885,6 +929,7 @@ else ifeq ($(TARGET_RK3588),1)
   LDFLAGS += -Llib/lua/linux -l:liblua53-arm64.a
 else
   LDFLAGS += -Llib/lua/linux -l:liblua53.a -ldl
+endif
 endif
 
 # CoopNet
@@ -951,7 +996,9 @@ IS_DEV_OR_DEBUG := $(or $(filter 1,$(DEVELOPMENT)),$(filter 1,$(DEBUG)),0)
 ifeq ($(IS_DEV_OR_DEBUG),0)
   CFLAGS += -fno-ident -fno-common -ffile-prefix-map="$(PWD)"=. -D__DATE__="\"\"" -D__TIME__="\"\"" -Wno-builtin-macro-redefined
   ifeq ($(OSX_BUILD),0)
-    LDFLAGS += -Wl,--build-id=none
+    ifeq ($(TARGET_WEB),0)
+      LDFLAGS += -Wl,--build-id=none
+    endif
   endif
 else
   # Stuff for showing the git hash and build time in dev builds
@@ -962,13 +1009,17 @@ else
 endif
 
 # Enable ASLR
-CFLAGS += -fPIE
+ifeq ($(TARGET_WEB),0)
+  CFLAGS += -fPIE
+endif
 
 # Prevent a crash with -sopt
 export LANG := C
 
 ifeq ($(OSX_BUILD),0)
-  LDFLAGS += -latomic
+  ifeq ($(TARGET_WEB),0)
+    LDFLAGS += -latomic
+  endif
 endif
 
 #==============================================================================#
@@ -1150,17 +1201,25 @@ load: $(ROM)
 
 libultra: $(BUILD_DIR)/libultra.a
 
+ifneq ($(RPC_LIBS),)
 $(BUILD_DIR)/$(RPC_LIBS):
 	@$(CP) -f $(RPC_LIBS) $(BUILD_DIR)
+endif
 
+ifneq ($(DISCORD_SDK_LIBS),)
 $(BUILD_DIR)/$(DISCORD_SDK_LIBS):
 	@$(CP) -f $(DISCORD_SDK_LIBS) $(BUILD_DIR)
+endif
 
+ifneq ($(COOPNET_LIBS),)
 $(BUILD_DIR)/$(COOPNET_LIBS):
 	@$(CP) -f $(COOPNET_LIBS) $(BUILD_DIR)
+endif
 
+ifneq ($(UPDATER_EXEC),)
 $(BUILD_DIR)/$(UPDATER_EXEC):
 	@$(CP) -f $(UPDATER_EXEC) $(BUILD_DIR)
+endif
 
 $(BUILD_DIR)/$(LANG_DIR):
 	@$(CP) -f -r $(LANG_DIR) $(BUILD_DIR)
@@ -1316,6 +1375,9 @@ $(SOUND_BIN_DIR)/sound_data.tbl: sound/sound_data_compressed.tbl
 $(SOUND_BIN_DIR)/sound_data.ctl: sound/sound_data_compressed.ctl
 	@$(PRINT) "$(GREEN)Decompressing:  $(BLUE)$@ $(NO_COL)\n"
 	$(V)$(PYTHON) $(TOOLS_DIR)/decompress.py sound/sound_data_compressed.ctl $(SOUND_BIN_DIR)/sound_data.ctl
+ifeq ($(TARGET_WEB),1)
+	$(V)$(PYTHON) $(TOOLS_DIR)/convert_ctl_64_to_32.py $(SOUND_BIN_DIR)/sound_data.ctl $(SOUND_BIN_DIR)/sound_data.ctl
+endif
 
 $(SOUND_BIN_DIR)/bank_sets: sound/bank_sets_compressed
 	@$(PRINT) "$(GREEN)Decompressing:  $(BLUE)$@ $(NO_COL)\n"
@@ -1391,18 +1453,30 @@ $(GLOBAL_ASM_DEP).$(NON_MATCHING):
 # Compile C++ code
 $(BUILD_DIR)/%.o: %.cpp
 	$(call print,Compiling:,$<,$@)
+ifeq ($(TARGET_WEB),1)
+	$(V)$(CXX) $(PROF_FLAGS) -c $(EXTRA_CPP_FLAGS) $(EXTRA_CPP_INCLUDES) $(CFLAGS) -MMD -MP -MT $@ -MF $(BUILD_DIR)/$*.d -o $@ $<
+else
 	$(V)$(CXX) $(PROF_FLAGS) -fsyntax-only $(EXTRA_CPP_FLAGS) $(EXTRA_CPP_INCLUDES) $(CFLAGS) -MMD -MP -MT $@ -MF $(BUILD_DIR)/$*.d $<
 	$(V)$(CXX) $(PROF_FLAGS) -c $(EXTRA_CPP_FLAGS) $(EXTRA_CPP_INCLUDES) $(CFLAGS) -o $@ $<
+endif
 
 # Compile C code
 $(BUILD_DIR)/%.o: %.c
 	$(call print,Compiling:,$<,$@)
+ifeq ($(TARGET_WEB),1)
+	$(V)$(CC) $(PROF_FLAGS) -c $(CFLAGS) -MMD -MP -MT $@ -MF $(BUILD_DIR)/$*.d -o $@ $<
+else
 	$(V)$(CC_CHECK) $(PROF_FLAGS) $(CC_CHECK_CFLAGS) -MMD -MP -MT $@ -MF $(BUILD_DIR)/$*.d $<
 	$(V)$(CC) $(PROF_FLAGS) -c $(CFLAGS) -o $@ $<
+endif
 $(BUILD_DIR)/%.o: $(BUILD_DIR)/%.c
 	$(call print,Compiling:,$<,$@)
+ifeq ($(TARGET_WEB),1)
+	$(V)$(CC) $(PROF_FLAGS) -c $(CFLAGS) -MMD -MP -MT $@ -MF $(BUILD_DIR)/$*.d -o $@ $<
+else
 	$(V)$(CC_CHECK) $(PROF_FLAGS) $(CC_CHECK_CFLAGS) -MMD -MP -MT $@ -MF $(BUILD_DIR)/$*.d $<
 	$(V)$(CC) $(PROF_FLAGS) -c $(CFLAGS) -o $@ $<
+endif
 
 # Alternate compiler flags needed for matching
 ifeq ($(COMPILER),ido)

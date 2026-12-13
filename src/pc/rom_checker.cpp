@@ -94,6 +94,23 @@ void legacy_folder_handler(void) {
 }
 
 bool main_rom_handler(void) {
+#ifdef __EMSCRIPTEN__
+    if (std::filesystem::exists("/sm64/baserom.us.z64")) {
+        u8 dataHash[16] = { 0 };
+        mod_cache_md5("/sm64/baserom.us.z64", dataHash);
+        std::stringstream ss;
+        for (int i = 0; i < 16; i++) {
+            ss << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(dataHash[i]);
+        }
+        for (VanillaMD5 *md5 = sVanillaMD5; md5->localizationName != NULL; md5++) {
+            if (md5->md5 == ss.str()) {
+                snprintf(gRomFilename, SYS_MAX_PATH, "%s", "/sm64/baserom.us.z64");
+                gRomIsValid = true;
+                return true;
+            }
+        }
+    }
+#endif
     if (scan_path_for_rom(fs_get_write_path(""))) { return true; }
     scan_path_for_rom(sys_exe_path_dir());
     return gRomIsValid;

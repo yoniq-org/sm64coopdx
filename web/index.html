@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Super Mario 64 — Georgia Tech Campus</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="viewport">
+    <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay">
+      <div class="loader-card">
+        <div class="gt-crest">
+          <span class="gt-badge">GT</span>
+          <div class="gt-title-group">
+            <h1>SUPER MARIO 64</h1>
+            <p class="gt-subtitle">GEORGIA TECH CAMPUS EDITION</p>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="progress-fill"></div>
+        </div>
+        <div class="loader-meta">
+          <span id="load-status">Initializing campus engine...</span>
+          <span id="load-pct">0%</span>
+        </div>
+        <div id="rom-picker-box" class="hidden">
+          <p>No verified SM64 US ROM found in <code>sm64coopdx/rom/</code> — select your local ROM to play:</p>
+          <label class="gt-btn primary" for="rom-file-input">Select SM64 US ROM (.z64 / .v64 / .n64)</label>
+          <input id="rom-file-input" type="file" accept=".z64,.n64,.v64,.rom" />
+        </div>
+      </div>
+    </div>
+
+    <!-- In-Game Campus HUD -->
+    <div id="hud" class="hidden">
+      <!-- Top-Left: Live Campus Location Telemetry -->
+      <div id="location-pill" class="glass-panel">
+        <div class="loc-dot"></div>
+        <div class="loc-text">
+          <div id="loc-name">Tech Green</div>
+          <div id="loc-meta">Central Campus · 0m E, 12m S</div>
+        </div>
+      </div>
+
+      <!-- Top-Right: Fast Travel, Time of Day, Camera & Help -->
+      <div id="toolbar" class="glass-panel">
+        <button id="btn-travel" class="tool-btn accent" title="Fast Travel to Campus Landmarks (M)">
+          <svg class="btn-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          <span>Fast Travel</span>
+          <kbd>M</kbd>
+        </button>
+        <button id="btn-time" class="tool-btn" title="Cycle Time of Day (T)">
+          <svg class="btn-ico" id="time-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+          <span id="time-label">Afternoon</span>
+          <kbd>T</kbd>
+        </button>
+        <button id="btn-cam" class="tool-btn" title="Cycle Camera Mode (C)">
+          <svg class="btn-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+          <span id="cam-label">Free 360°</span>
+          <kbd>C</kbd>
+        </button>
+        <button id="btn-zoom" class="tool-btn icon-only" title="Cycle Camera Distance (V)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></svg>
+        </button>
+        <button id="btn-help" class="tool-btn icon-only" title="Toggle Controls Help (?)">
+          <span>?</span>
+        </button>
+        <button id="btn-fs" class="tool-btn icon-only" title="Toggle Fullscreen">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        </button>
+      </div>
+
+      <!-- Fast Travel Drawer -->
+      <div id="travel-drawer" class="glass-panel hidden">
+        <div class="drawer-header">
+          <div>
+            <h2>Georgia Tech Fast Travel</h2>
+            <p class="drawer-sub">21 iconic landmarks · 228 campus buildings</p>
+          </div>
+          <button id="btn-close-travel" class="close-btn" title="Close">&times;</button>
+        </div>
+        <input id="travel-search" type="text" placeholder="Search Tech Tower, CULC, Bobby Dodd, Klaus..." autocomplete="off" />
+        <div class="drawer-tabs">
+          <button id="tab-landmarks" class="tab-btn active">Iconic Landmarks (21)</button>
+          <button id="tab-buildings" class="tab-btn">All GT Buildings (228)</button>
+        </div>
+        <div id="travel-list"></div>
+      </div>
+
+      <!-- Controls Modal -->
+      <div id="help-card" class="glass-panel hidden">
+        <div class="drawer-header">
+          <h2>Controls</h2>
+          <button id="btn-close-help" class="close-btn">&times;</button>
+        </div>
+        <div class="help-grid">
+          <div><kbd>W A S D</kbd></div><div>Move Mario</div>
+          <div><kbd>Space</kbd> / <kbd>L</kbd></div><div>Jump / Double / Triple / Wall Kick</div>
+          <div><kbd>Shift</kbd> / <kbd>K</kbd></div><div>Crouch · Long Jump · Ground Pound</div>
+          <div><kbd>F</kbd> / <kbd>E</kbd></div><div>Dive · Punch · Kick</div>
+          <div><kbd>Arrow Keys</kbd></div><div>Rotate 360° Camera</div>
+          <div><kbd>Q</kbd> / <kbd>R</kbd></div><div>Center / Zoom Camera</div>
+          <div><kbd>M</kbd></div><div>Campus Fast Travel Map</div>
+          <div><kbd>T</kbd></div><div>Time of Day (Afternoon / Noon / Sunset / Night)</div>
+          <div><kbd>C</kbd> / <kbd>V</kbd></div><div>Camera Mode / Camera Distance</div>
+          <div><kbd>H</kbd></div><div>Hide / Show HUD Overlay</div>
+          <div><kbd>Enter</kbd> / <kbd>Esc</kbd></div><div>SM64 Pause Menu</div>
+        </div>
+      </div>
+
+      <!-- Bottom-Left Compact Key Hint + Attribution -->
+      <div id="bottom-bar">
+        <div class="controls-strip glass-panel">
+          <span><kbd>WASD</kbd> Move</span>
+          <span><kbd>Space</kbd> Jump</span>
+          <span><kbd>Shift</kbd> Crouch / Long Jump</span>
+          <span><kbd>F</kbd> Dive</span>
+          <span><kbd>Arrows</kbd> Camera</span>
+          <span><kbd>M</kbd> Landmarks</span>
+          <span><kbd>T</kbd> Sky</span>
+          <span><kbd>H</kbd> Hide UI</span>
+        </div>
+        <div class="attrib">Georgia Tech Campus · Geodata © OpenStreetMap contributors · Elevation USGS 3DEP</div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

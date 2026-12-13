@@ -20,7 +20,9 @@
 #define GL_GLEXT_PROTOTYPES 1
 
 #include <SDL2/SDL.h>
-#ifdef USE_GLES
+#ifdef __EMSCRIPTEN__
+#include <GLES3/gl3.h>
+#elif defined(USE_GLES)
 #include <SDL2/SDL_opengles2.h>
 #else
 #include <SDL2/SDL_opengl.h>
@@ -506,7 +508,7 @@ static struct ShaderProgram *gfx_opengl_create_and_load_new_shader(struct ColorC
 
         // exposure
         append_line(fs_buf, &fs_len, "if (uShaderFlags[4] == 1) {");
-        append_line(fs_buf, &fs_len, "texel.rgb = texel.rgb + (uShaderFlagValues[4] - 2) * texel.rgb + texel.rgb;");
+        append_line(fs_buf, &fs_len, "texel.rgb = texel.rgb + (uShaderFlagValues[4] - 2.0) * texel.rgb + texel.rgb;");
         append_line(fs_buf, &fs_len, "}");
 
         // dithering
@@ -516,7 +518,7 @@ static struct ShaderProgram *gfx_opengl_create_and_load_new_shader(struct ColorC
 
         // posterization
         append_line(fs_buf, &fs_len, "if (uShaderFlags[6] == 1) {");
-        append_line(fs_buf, &fs_len, "int levels = int(max(1.0, uShaderFlagValues[6]));");
+        append_line(fs_buf, &fs_len, "float levels = floor(max(1.0, uShaderFlagValues[6]));");
         append_line(fs_buf, &fs_len, "texel.rgb = floor(texel.rgb * levels) / levels;");
         append_line(fs_buf, &fs_len, "}");
 
@@ -879,6 +881,32 @@ static const char* gfx_opengl_get_name(void) {
 }
 
 static void gfx_opengl_shutdown(void) {
+}
+
+void gfx_opengl_restore_state(void) {
+#if defined(__EMSCRIPTEN__) || !defined(USE_GLES)
+    glBindVertexArray(opengl_vao);
+#endif
+    glBindBuffer(GL_ARRAY_BUFFER, opengl_vbo);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+    glDisable(GL_CULL_FACE);
+    glDepthFunc(GL_LEQUAL);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    if (opengl_prg != NULL) {
+        glUseProgram(opengl_prg->opengl_program_id);
+        gfx_opengl_vertex_array_set_attribs(opengl_prg);
+        gfx_opengl_set_shader_uniforms(opengl_prg);
+        for (int t = 0; t < 2; t++) {
+            if (opengl_tex[t]) {
+                glActiveTexture(GL_TEXTURE0 + t);
+                glBindTexture(GL_TEXTURE_2D, opengl_tex[t]->gltex);
+                gfx_opengl_set_texture_uniforms(opengl_prg, t);
+            }
+        }
+        glActiveTexture(GL_TEXTURE0 + opengl_curtex);
+    } else {
+        glUseProgram(0);
+    }
 }
 
 struct GfxRenderingAPI gfx_opengl_api = {

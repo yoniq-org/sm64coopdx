@@ -7,6 +7,7 @@
 #include "game/object_list_processor.h"
 #include "surface_collision.h"
 #include "surface_load.h"
+#include "gt_collision.h"
 #include "math_util.h"
 #include "game/game_init.h"
 #include "game/hardcoded.h"
@@ -350,6 +351,12 @@ s32 find_wall_collisions(struct WallCollisionData *colData) {
 
     colData->numWalls = 0;
 
+    if (gt_collision_is_active()) {
+        numCollisions = gt_collision_find_walls(colData);
+        gNumCalls.wall += 1;
+        return numCollisions;
+    }
+
 #if EXTENDED_BOUNDS_MODE != 3
     if (x <= -LEVEL_BOUNDARY_MAX || x >= LEVEL_BOUNDARY_MAX) {
         return numCollisions;
@@ -518,6 +525,12 @@ f32 find_ceil(f32 posX, f32 posY, f32 posZ, RET struct Surface **pceil) {
     y = (s16) posY;
     z = (s16) posZ;
     *pceil = NULL;
+
+    if (gt_collision_is_active()) {
+        height = gt_collision_find_ceil(posX, posY, posZ, pceil);
+        gNumCalls.ceil += 1;
+        return height;
+    }
 
 #if EXTENDED_BOUNDS_MODE != 3
     if (x <= -LEVEL_BOUNDARY_MAX || x >= LEVEL_BOUNDARY_MAX) {
@@ -835,6 +848,12 @@ f32 find_floor(f32 xPos, f32 yPos, f32 zPos, RET struct Surface **pfloor) {
 
     *pfloor = NULL;
 
+    if (gt_collision_is_active()) {
+        height = gt_collision_find_floor(xPos, yPos, zPos, pfloor);
+        gNumCalls.floor += 1;
+        return height;
+    }
+
 #if EXTENDED_BOUNDS_MODE != 3
     if (x <= -LEVEL_BOUNDARY_MAX || x >= LEVEL_BOUNDARY_MAX) {
         return height;
@@ -900,6 +919,9 @@ f32 find_floor(f32 xPos, f32 yPos, f32 zPos, RET struct Surface **pfloor) {
  * Finds the height of water at a given location.
  */
 f32 find_water_level(f32 x, f32 z) {
+    if (gt_collision_is_active()) {
+        return gt_collision_find_water_level(x, z);
+    }
     s32 i;
     s32 numRegions;
     s16 val;
@@ -1210,6 +1232,10 @@ void find_surface_on_ray_cell(s16 cellX, s16 cellZ, Vec3f orig, Vec3f normalized
 }
 
 void find_surface_on_ray(Vec3f orig, Vec3f dir, struct Surface **hit_surface, Vec3f hit_pos, f32 precision) {
+    if (gt_collision_is_active()) {
+        gt_collision_raycast(orig, dir, hit_surface, hit_pos);
+        return;
+    }
     f32 max_length;
     s16 cellZ, cellX;
     f32 fCellZ, fCellX;
