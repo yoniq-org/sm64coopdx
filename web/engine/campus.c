@@ -2,6 +2,7 @@
 #include <math.h>
 #include <string.h>
 #include "sm64.h"
+#include "audio/external.h"
 #include "engine/graph_node.h"
 #include "engine/math_util.h"
 #include "game/area.h"
@@ -9,6 +10,7 @@
 #include "game/characters.h"
 #include "game/game_init.h"
 #include "game/hardcoded.h"
+#include "game/interaction.h"
 #include "game/level_update.h"
 #include "game/mario.h"
 #include "game/mario_actions_airborne.h"
@@ -27,6 +29,7 @@ extern u32 gAudioRandom;
 struct MarioState gMarioStates[MAX_PLAYERS];
 struct MarioState *gMarioState = gMarioStates;
 static struct Object player;
+static struct Object cannon, shell;
 static struct Controller pad;
 static struct Camera camera;
 struct Camera *gCamera = &camera;
@@ -76,6 +79,7 @@ s32 get_character_anim(struct MarioState *m, enum CharacterAnimID id) { return i
 f32 get_character_anim_offset(struct MarioState *m) { return 0; }
 
 EMSCRIPTEN_KEEPALIVE void campus_spawn(float y, int yaw) {
+    u16 remainingWingTime = gMarioState->capTimer;
     memset(gMarioState, 0, sizeof(*gMarioState));
     memset(&player, 0, sizeof(player));
     memset(&pad, 0, sizeof(pad));
@@ -95,6 +99,8 @@ EMSCRIPTEN_KEEPALIVE void campus_spawn(float y, int yaw) {
     m->numLives = 4;
     m->unkB0 = 0xbd;
     m->flags = MARIO_NORMAL_CAP | MARIO_CAP_ON_HEAD;
+    m->capTimer = remainingWingTime;
+    if (remainingWingTime) m->flags |= MARIO_WING_CAP;
     m->pos[1] = m->floorHeight = m->peakHeight = y;
     m->faceAngle[1] = yaw;
     m->waterLevel = -11000;
@@ -105,6 +111,57 @@ EMSCRIPTEN_KEEPALIVE void campus_spawn(float y, int yaw) {
     mario_update_hitbox_and_cap_model(m);
 }
 
+EMSCRIPTEN_KEEPALIVE void campus_open_box(int hitFromBelow) {
+    struct MarioState *m = gMarioState;
+    if (hitFromBelow && m->vel[1] > 0) m->vel[1] = 0;
+    play_sound(SOUND_GENERAL_BREAK_BOX, player.header.gfx.cameraToObject);
+}
+
+EMSCRIPTEN_KEEPALIVE void campus_wing_cap(void) {
+    struct MarioState *m = gMarioState;
+    m->flags = (m->flags & ~MARIO_CAP_IN_HAND) | MARIO_WING_CAP | MARIO_CAP_ON_HEAD;
+    m->capTimer = gLevelValues.wingCapDuration;
+    play_character_sound(m, CHAR_SOUND_HERE_WE_GO);
+}
+
+EMSCRIPTEN_KEEPALIVE void campus_enter_cannon(f32 x, f32 pivotY, f32 z, s32 yaw) {
+    struct MarioState *m = gMarioState;
+    memset(&cannon, 0, sizeof(cannon));
+    cannon.oPosX = x;
+    cannon.oPosY = pivotY - 350.0f; // act_in_cannon seats Mario 350 units above the object's origin.
+    cannon.oPosZ = z;
+    cannon.oMoveAngleYaw = m->faceAngle[1] = yaw;
+    cannon.oMoveAnglePitch = m->faceAngle[0] = 0x1c00;
+    cannon.oAction = 1;
+    m->interactObj = m->usedObj = &cannon;
+    mario_stop_riding_object(m);
+    set_mario_action(m, ACT_IN_CANNON, 0);
+    play_sound(SOUND_GENERAL_CANNON_UP, player.header.gfx.cameraToObject);
+}
+
+EMSCRIPTEN_KEEPALIVE void campus_cannon_look(s32 yawDelta, s32 pitchDelta) {
+    struct MarioState *m = gMarioState;
+    if (m->action != ACT_IN_CANNON || m->actionState != 2) return;
+    player.oMarioCannonInputYaw = clamp(player.oMarioCannonInputYaw + yawDelta, -0x4000, 0x4000);
+    m->faceAngle[0] = clamp(m->faceAngle[0] + pitchDelta, 0, 0x38e3);
+}
+
+EMSCRIPTEN_KEEPALIVE void campus_stomp_koopa(f32 top) {
+    struct MarioState *m = gMarioState;
+    set_mario_action(m, ACT_FREEFALL, 0);
+    m->pos[1] = top;
+    m->vel[1] = 30;
+    m->flags &= ~MARIO_UNKNOWN_08;
+    play_sound(SOUND_ACTION_BOUNCE_OFF_OBJECT, player.header.gfx.cameraToObject);
+}
+
+EMSCRIPTEN_KEEPALIVE void campus_ride_shell(void) {
+    struct MarioState *m = gMarioState;
+    shell.oInteractType = INTERACT_KOOPA_SHELL;
+    m->usedObj = m->interactObj = m->riddenObj = &shell;
+    set_mario_action(m, ACT_RIDING_SHELL_GROUND, 0);
+}
+
 EMSCRIPTEN_KEEPALIVE void campus_shift(f32 dx, f32 dz) {
     struct MarioState *m = gMarioState;
     m->pos[0] -= dx;
@@ -113,12 +170,15 @@ EMSCRIPTEN_KEEPALIVE void campus_shift(f32 dx, f32 dz) {
     player.header.gfx.pos[2] -= dz;
     player.oPosX -= dx;
     player.oPosZ -= dz;
+    cannon.oPosX -= dx;
+    cannon.oPosZ -= dz;
 }
 
 struct Pose {
     Vec3f pos, gfxPos, angles, scale, translation, joints[20];
     f32 speed, floor, airborne, animID, frame, action, hand, punch, eye, blink;
     Vec3f torso;
+    f32 capTime, wingAngle, riding, inCannon, faceYaw, facePitch, hitbox, velocityY, attacking;
 };
 static struct Pose pose;
 
@@ -186,7 +246,21 @@ EMSCRIPTEN_KEEPALIVE struct Pose *campus_tick(float right, float forward, int bu
     pose.punch = body.punchState;
     pose.eye = body.eyeState;
     pose.blink = (gAreaUpdateCounter >> 1) & 31;
-    bool tilt = m->action == ACT_WALKING || m->action == ACT_BUTT_SLIDE || m->action == ACT_HOLD_BUTT_SLIDE;
+    bool tilt = m->action == ACT_WALKING || m->action == ACT_BUTT_SLIDE ||
+                m->action == ACT_HOLD_BUTT_SLIDE || m->action == ACT_RIDING_SHELL_GROUND;
     for (int i = 0; i < 3; i++) pose.torso[i] = tilt ? body.torsoAngle[(i + 1) % 3] : 0;
+    pose.capTime = m->capTimer;
+    pose.wingAngle = -1;
+    if (body.capState == MARIO_HAS_WING_CAP_ON) {
+        pose.wingAngle = body.wingFlutter ? (coss(gAreaUpdateCounter << 13) + 1) * 6144 :
+                                            (coss(gAreaUpdateCounter << 12) + 1) * 4096;
+    }
+    pose.riding = !!(m->action & ACT_FLAG_RIDING_SHELL);
+    pose.inCannon = m->action == ACT_IN_CANNON;
+    pose.faceYaw = m->faceAngle[1];
+    pose.facePitch = m->faceAngle[0];
+    pose.hitbox = player.hitboxHeight;
+    pose.velocityY = m->vel[1];
+    pose.attacking = !!(m->action & ACT_FLAG_ATTACKING);
     return &pose;
 }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { inBrowser } from './browser.mjs';
+import { checkSpawnLayout, checkSpawnPlay } from './spawn-smoke.mjs';
 
 await inBrowser(async (browser, url) => {
   const page = await browser.newPage({ viewport: { width: 1000, height: 640 } });
@@ -61,6 +62,8 @@ await inBrowser(async (browser, url) => {
   assert.ok(scene.parkedWreck && !scene.npcLayer && !scene.driveMode);
   assert.deepEqual(scene.errors, []);
   console.log('Loaded', scene.landmarks, 'landmark groups and', scene.interiors, 'interiors.');
+  await checkSpawnLayout(page);
+  await checkSpawnPlay(page);
 
   async function travel(name, location) {
     await page.keyboard.press('m');
@@ -169,6 +172,14 @@ await inBrowser(async (browser, url) => {
 
   await page.locator('#resume').click();
   await travel('Tech Tower', [242.2, 296]);
+  // Walk around the cannon on the way from the lawn to the front door.
+  await page.evaluate(() => {
+    const { walkTo, cannon } = window.campusTest.spawn;
+    const { x, z } = cannon.position;
+    walkTo(x - 1.7, z + 2);
+    walkTo(x - 1.7, z - 3);
+    walkTo(x, z - 4);
+  });
   await page.keyboard.down('w');
   await page.waitForFunction(
     () =>
@@ -276,6 +287,7 @@ await inBrowser(async (browser, url) => {
   await mobile.locator('#help-dialog .close').tap();
   await mobile.locator('#enter').tap();
   await mobile.waitForFunction(() => document.body.dataset.mode === 'play', null, { timeout: 240_000 });
+  await checkSpawnLayout(mobile);
   await mobile.evaluate(async () => {
     const { game } = await (await import('/src/app.js')).loadGame();
     window.touchMotion = { ran: false, jumped: false };

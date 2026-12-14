@@ -3,44 +3,11 @@ import array
 import json
 import re
 import struct
-import zlib
 from pathlib import Path
 
+from n64_mesh import DisplayLists, decompress_mio0, rgba16_png
+
 ROOT = Path(__file__).resolve().parents[2]
-
-
-def decompress_mio0(data, offset):
-    magic, size, runs, raw = struct.unpack_from('>4sIII', data, offset)
-    assert magic == b'MIO0'
-    mask = 0
-    cursor = offset + 16
-    runs += offset
-    raw += offset
-    result = bytearray()
-    while len(result) < size:
-        if not mask:
-            flags = data[cursor]
-            cursor += 1
-            mask = 128
-        if flags & mask:
-            result.append(data[raw])
-            raw += 1
-        else:
-            high, low = data[runs:runs + 2]
-            runs += 2
-            dist = ((high & 15) << 8 | low) + 1
-            for _ in range((high >> 4) + 3):
-                result.append(result[-dist])
-        mask >>= 1
-    return result
-
-
-def png(path, w, h, rgba):
-    def chunk(kind, payload):
-        return struct.pack('>I', len(payload)) + kind + payload + struct.pack('>I', zlib.crc32(kind + payload))
-    scan = b''.join(b'\0' + rgba[y * w * 4:(y + 1) * w * 4] for y in range(h))
-    path.write_bytes(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>2I5B', w, h, 8, 6, 0, 0, 0))
-                     + chunk(b'IDAT', zlib.compress(scan, 9)) + chunk(b'IEND', b''))
 
 
 def model(rom, output):
@@ -59,49 +26,13 @@ def model(rom, output):
         (1, (13, -8, 42), None), (12, (0, 0, 0), 'left_thigh'), (13, (89, 0, 0), 'left_leg_shared_dl'), (14, (67, 0, 0), 'left_foot'),
         (1, (13, -8, -42), None), (16, (0, 0, 0), 'right_thigh'), (17, (89, 0, 0), 'right_leg_shared_dl'), (18, (67, 0, 0), 'right_foot'),
     ]
-    color = (255, 255, 255)
-    texture = None
-    textured = False
-    verts = [None] * 16
+    reader = DisplayLists(segment)
     textures = set()
 
-    def display(ptr, groups):
-        nonlocal color, texture, textured
-        while True:
-            w0, w1 = struct.unpack_from('>II', segment, ptr)
-            ptr += 8
-            op, addr = w0 >> 24, w1 & 0xffffff
-            if op == 0xb8:
-                return
-            if op == 0x06:
-                display(addr, groups)
-                if (w0 >> 16) & 255:
-                    return
-            elif op == 0x03 and (w0 >> 16) & 255 == 0x86:
-                color = tuple(segment[addr:addr + 3])
-            elif op == 0xbb:
-                textured = bool(w0 & 255)
-            elif op == 0xfd:
-                texture = addr
-            elif op == 0x04:
-                first = (w0 >> 16) & 15
-                for j in range((w0 & 65535) // 16):
-                    v = struct.unpack_from('>3hH2h3bB', segment, addr + 16 * j)
-                    verts[first + j] = [*v[:3], *v[4:9]]
-            elif op == 0xbf:
-                tex = texture if textured else None
-                if tex is not None:
-                    textures.add(tex)
-                key = (color, tex)
-                dest = groups.setdefault(key, [])
-                for shift in (16, 8, 0):
-                    dest.extend(verts[((w1 >> shift) & 255) // 10])
-
     def parts(name):
-        groups = {}
-        if name:
-            display(offsets['mario_' + name], groups)
-        return [{'rgb': rgb, 'texture': tex, 'vertices': vertices} for (rgb, tex), vertices in groups.items()]
+        result = reader.read(offsets['mario_' + name]) if name else []
+        textures.update(part['texture'] for part in result if part['texture'] is not None)
+        return result
 
     mesh = [{'parent': parent, 'offset': offset, 'parts': parts(name)} for parent, offset, name in bones]
     mesh[7]['open'] = parts('left_hand_open')
@@ -111,10 +42,7 @@ def model(rom, output):
     textures.update(eye_frames)
     # Each face decal and overall button in the high-resolution Mario list is 32 x 32 RGBA5551.
     for addr in textures:
-        rgba = bytearray()
-        for (v,) in struct.iter_unpack('>H', segment[addr:addr + 2048]):
-            rgba.extend([((v >> s) & 31) * 255 // 31 for s in (11, 6, 1)] + [(v & 1) * 255])
-        png(output / f'{addr}.png', 32, 32, rgba)
+        rgba16_png(output / f'{addr}.png', segment, addr, 32, 32)
     geo = (ROOT / 'src/game/mario_misc.c').read_text()
     def values(name):
         body = re.search(r'\b' + name + r'\[[^\]]+\]\s*=\s*\{([^}]+)\}', geo)[1]

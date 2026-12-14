@@ -30,6 +30,12 @@ The game requires WebGL 2. The renderer uses GT Simulator's automatic graphics s
 
 Select **Enter campus** to start at the Tech Tower lawn. **Campus map** lets you choose a named landmark or building, or drop a pin anywhere. The map also supports panning and zooming. Open it during play with M or the minimap. Use E at a marked doorway to visit a modeled interior. Esc opens the pause menu.
 
+Three objects stand side by side on the Tech Tower lawn, seven metres in front of Mario when he spawns.
+
+- **Front-left — red Wing Cap box.** Jump into the underside of the floating box and collect the cap it releases. Triple-jump or launch from the cannon to fly.
+- **Straight ahead — cannon.** Walk into the cannon or use its nearby **Enter cannon** prompt. Aim with the movement controls and press Jump to launch Mario.
+- **Front-right — Koopa.** Land on the turtle to knock its shell loose. Land on the shell or run into it to ride. Jump to hop over obstacles and crouch on the ground to dismount.
+
 | Action | Keyboard and mouse | Gamepad |
 | --- | --- | --- |
 | Move | W A S D | Left stick |
@@ -51,7 +57,7 @@ Touch devices have a movement stick, camera drag, and A, B and Z buttons. The pl
 | `web/public/` | The interface, fonts, campus cover, map image and searchable location directory included in Git. |
 | `web/src/`, `web/engine/`, `web/tools/`, `web/server.mjs` | Browser and engine source, build and test tools, and the Node.js server. |
 | `rom/` | Each builder's local ROM. Git tracks the directory instructions. |
-| `web/build/` | Ignored build products, including the compiled engine, native decoder, and complete playable site. Mario's mesh, animations, textures, audio and title portrait are generated here. |
+| `web/build/` | Ignored build products, including the compiled engine, native decoder and complete playable site. The build extracts Mario, the spawn actors, their textures, animations and audio from the local ROM and renders the title portrait here. |
 
 To update the checked-in campus artwork after a scenery change, run `npm run campus-art` after building. It renders the scenery without loading Mario and writes the cover, atlas and locations into `web/build/public/campus/`. Review and copy those three files into `web/public/campus/` to include them in a commit.
 

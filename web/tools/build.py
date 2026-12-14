@@ -11,6 +11,7 @@ from pathlib import Path
 import audio_assets
 import mario_assets
 import scenery
+import spawn_assets
 
 WEB = Path(__file__).resolve().parents[1]
 ROOT = WEB.parent
@@ -59,6 +60,7 @@ def build():
         for name in ('mario.mjs', 'mario.wasm'):
             shutil.copy2(BUILD / 'engine' / name, generated / name)
         mario_assets.prepare(data, generated / 'mario')
+        spawn_assets.prepare(data, generated / 'mario/objects')
         audio_assets.prepare(rom, BUILD / 'tools/disassemble_sound.py', work / 'audio',
                              generated / 'mario/sound')
         subprocess.run(['node', 'tools/artwork.mjs', '--site', str(site)], cwd=WEB, check=True)

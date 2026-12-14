@@ -712,6 +712,43 @@ body[data-mode='play'] .play-hud {
   font-size: 14px;
   max-width: 85vw;
 }
+#cannon-sight {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+#cannon-sight i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 23px;
+  height: 23px;
+  border: 2px solid #fff5d8;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #302919, inset 0 0 0 1px #302919;
+}
+#cannon-sight i::after {
+  content: '';
+  position: absolute;
+  inset: 42%;
+  background: var(--gold);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #302919;
+}
+#cannon-sight span {
+  position: absolute;
+  bottom: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #17282ced;
+  color: var(--cream);
+  border-radius: 4px;
+  padding: 6px 10px;
+  white-space: nowrap;
+  font-size: 14px;
+}
 dialog {
   border: 1px solid #465152;
   border-radius: 10px;

@@ -65,6 +65,7 @@ function sync() {
     input.reset();
     $('interact').hidden = true;
   }
+  $('cannon-sight').hidden = !(active && game?.pose.inCannon);
 }
 function updateHud() {
   const [x, , z] = game.pose.position;
@@ -83,7 +84,8 @@ function updateHud() {
     if (Math.hypot(x - sx, z - sz) < 22) name = spawn.name;
   }
   $('place-name').textContent = world.inside?.name || name;
-  const prompt = world.interact.current;
+  $('cannon-sight').hidden = !(playing() && game.pose.inCannon);
+  const prompt = game.interaction || world.interact.current;
   $('interact').hidden = !prompt || !playing();
   if (prompt)
     $('interact').textContent = (matchMedia('(pointer: coarse)').matches ? '' : 'E · ') + prompt.label;
@@ -105,7 +107,7 @@ function begin(travel = false) {
   $('load-state').hidden = true;
   if (!started || travel) {
     if (world.inside) world.interiors.leave({ instant: true });
-    game.warp(...landing(world, spawn));
+    game.warp(...landing(world, spawn), spawn.key === 'tech_tower' ? 0.30 : undefined);
   }
   const opening = mode() === 'title';
   started = true;
@@ -166,7 +168,7 @@ $('respawn').onclick = () => {
 };
 document.querySelectorAll('[data-menu]').forEach((el) => (el.onclick = () => openPanel(el.dataset.menu)));
 $('interact').onclick = () => {
-  const item = world?.interact.current;
+  const item = game?.interaction || world?.interact.current;
   if (playing() && item) item.use(world);
 };
 function audioUI() {
@@ -207,7 +209,9 @@ const guides = {
     ['Crouch / ground pound', 'Shift or Ctrl'],
     ['Look around', 'Drag or arrow keys'],
     ['Zoom camera', 'Mouse wheel'],
-    ['Use a doorway', 'E'],
+    ['Enter doorway / cannon', 'E'],
+    ['Aim / fire cannon', 'W A S D or arrows / Space'],
+    ['Dismount shell', 'Shift or Ctrl'],
     ['Map / pause', 'M / Esc'],
   ],
   gamepad: [
@@ -216,6 +220,7 @@ const guides = {
     ['Jump', 'A / Cross'],
     ['Punch / dive', 'X / Square'],
     ['Crouch / ground pound', 'LT / L2'],
+    ['Aim / fire cannon', 'Left stick / A'],
     ['Map / pause', 'M / Esc on keyboard'],
   ],
   touch: [
@@ -224,7 +229,8 @@ const guides = {
     ['Jump', 'A'],
     ['Punch / dive', 'B'],
     ['Crouch / ground pound', 'Z'],
-    ['Use a doorway', 'Tap its prompt'],
+    ['Enter doorway / cannon', 'Tap its prompt'],
+    ['Aim / fire cannon', 'Joystick / A'],
     ['Open map', 'Tap the minimap'],
   ],
 };
@@ -282,7 +288,7 @@ document.addEventListener('visibilitychange', () => {
 async function initialize() {
   const [ctx, assets] = await Promise.all([loadScenery(loading), loadMarioAssets()]);
   world = ctx;
-  const mario = await createMario(ctx, assets, mixer.event);
+  const mario = await createMario(ctx, assets, mixer.event, announce);
   atlas.setWorld(ctx);
   function updateLandmarks() {
     const markers = [];

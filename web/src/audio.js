@@ -113,7 +113,13 @@ export function sound() {
         if (options) play('mario_' + options[Math.abs(variant) % options.length], 0.8);
         return;
       }
-      if (id >>> 28 !== 0) return;
+      const bank = id >>> 28;
+      const sound = (bank << 8) | ((id >>> 16) & 255);
+      if (sound === 0x341) return play('break_box', 0.7);
+      if (sound === 0x347) return play('cannon_up', 0.6);
+      if (sound === 0x51a) return play('cannon_shot', 0.85);
+      if (sound === 0x059) return play('cannon_shot', 0.4, 1.22);
+      if (bank !== 0) return;
       const effect = (id >>> 16) & 255,
         terrain = effect & 7;
       if ((effect >= 8 && effect < 40) || (effect >= 96 && effect < 104)) {

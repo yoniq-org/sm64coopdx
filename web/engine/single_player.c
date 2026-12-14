@@ -21,7 +21,8 @@
 
 struct LakituState gLakituState;
 NewCamera gNewCamera;
-struct LevelValues gLevelValues = { .fixInvalidShellRides = TRUE, .wingCapLookUpReq = 1000 };
+struct LevelValues gLevelValues = { .fixInvalidShellRides = TRUE, .wingCapLookUpReq = 1000,
+                                   .wingCapDuration = 1800 };
 struct ServerSettings gServerSettings;
 struct NetworkPlayer gNetworkPlayers[MAX_PLAYERS];
 struct NetworkPlayer *gNetworkPlayerLocal = gNetworkPlayers;

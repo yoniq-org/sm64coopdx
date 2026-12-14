@@ -1,4 +1,6 @@
 import initMario from '/generated/mario.mjs';
+import { actorGeometry, setDecal, shadowMesh } from './actor-mesh.js';
+import { createSpawnItems, poseField } from './spawn-items.js';
 
 const units = 92; // SM64 units per campus metre
 const radians = Math.PI / 32768;
@@ -47,30 +49,10 @@ async function buildModel(T, model) {
       hand.open.visible = false;
     }
     for (const part of bone.parts.concat(bone.open || [])) {
-      const positions = [],
-        normals = [],
-        uv = [];
-      for (let i = 0; i < part.vertices.length; i += 8) {
-        const v = part.vertices;
-        positions.push(v[i], v[i + 1], v[i + 2]);
-        normals.push(v[i + 5] / 127, v[i + 6] / 127, v[i + 7] / 127);
-        uv.push((v[i + 3] / 32 + 0.5) / 32, (v[i + 4] / 32 + 0.5) / 32);
-      }
-      const geom = new T.BufferGeometry();
-      geom.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-      geom.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
-      geom.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      const geom = actorGeometry(T, part.vertices);
       const color = new T.Color().setRGB(...part.rgb.map((c) => c / 255), T.SRGBColorSpace);
       const mat = new T.MeshLambertMaterial({ color, map: textures.get(part.texture) || null });
-      if (mat.map) {
-        // Fast3D's DECAL combiner blends the opaque texels onto the lit face colour.
-        mat.onBeforeCompile = (shader) => {
-          shader.fragmentShader = shader.fragmentShader.replace(
-            '#include <map_fragment>',
-            'vec4 decal = texture2D(map, vMapUv); diffuseColor.rgb = mix(diffuseColor.rgb, decal.rgb, decal.a);',
-          );
-        };
-      }
+      if (mat.map) setDecal(mat);
       if (part.texture === model.eyes[0]) eyes = mat;
       const group = hand ? (bone.open.includes(part) ? hand.open : hand.closed) : joint;
       group.add(new T.Mesh(geom, mat));
@@ -92,45 +74,20 @@ async function buildModel(T, model) {
   return { root, joints, torso, expression };
 }
 
-function shadowMesh(T) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 64;
-  const paint = canvas.getContext('2d');
-  const gradient = paint.createRadialGradient(32, 32, 3, 32, 32, 32);
-  gradient.addColorStop(0, 'rgba(20,24,33,.46)');
-  gradient.addColorStop(0.56, 'rgba(20,24,33,.32)');
-  gradient.addColorStop(1, 'rgba(20,24,33,0)');
-  paint.fillStyle = gradient;
-  paint.fillRect(0, 0, 64, 64);
-  const shadow = new T.Mesh(
-    new T.PlaneGeometry(1.45, 1.45),
-    new T.MeshBasicMaterial({
-      map: new T.CanvasTexture(canvas),
-      transparent: true,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-    }),
-  );
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.renderOrder = 2;
-  return shadow;
-}
-
 export async function loadMarioAssets() {
-  const [engine, model, animation] = await Promise.all([
+  const [engine, model, animation, actors] = await Promise.all([
     initMario(),
     fetchAsset('model.json', 'json'),
     fetchAsset('animations.bin', 'arrayBuffer'),
+    fetchAsset('objects/actors.json', 'json'),
   ]);
   const ptr = engine._malloc(animation.byteLength);
   engine.HEAPU8.set(new Uint8Array(animation), ptr);
   if (!engine._campus_animations(ptr, animation.byteLength)) throw new Error('Invalid Mario animation table');
-  return { engine, model };
+  return { engine, model, actors };
 }
 
-export async function createMario(ctx, assets, audioEvent) {
+export async function createMario(ctx, assets, audioEvent, notify) {
   const T = ctx.THREE;
   const { engine } = assets;
   const { root, joints, torso, expression } = await buildModel(T, assets.model);
@@ -145,6 +102,7 @@ export async function createMario(ctx, assets, audioEvent) {
   const avatar = ctx.avatar;
   avatar.object = root;
   const origin = new T.Vector3();
+  const items = await createSpawnItems(ctx, assets.actors, joints[3], engine, origin, units, notify);
   const localPoint = new T.Vector3();
   const wall = new T.Vector3();
   const aim = new T.Vector3();
@@ -158,7 +116,7 @@ export async function createMario(ctx, assets, audioEvent) {
     floor(x, y, z, out) {
       const [wx, wz] = coords(x, z);
       const queryY = origin.y + (y + 78) / units;
-      const sample = (x, z) => ctx.collide.groundAt(x, z, queryY, 0);
+      const sample = (x, z) => items.floor(x, z, queryY, ctx.collide.groundAt(x, z, queryY, 0));
       const h = sample(wx, wz);
       // A discontinuity is a ledge. It must not tilt the flat surface beside it.
       const diff = (a, b) => (Math.abs(a - h) < 0.42 && Math.abs(b - h) < 0.42 ? (a - b) / (2 * e) : 0);
@@ -189,6 +147,7 @@ export async function createMario(ctx, assets, audioEvent) {
       const [x, z] = coords(data[ptr], data[ptr + 1]);
       wall.set(x, origin.y + (y + offset) / units, z);
       ctx.collide.resolve(wall, radius / units, 0.03);
+      items.resolveKoopa(wall, radius / units);
       wall.x = Math.max(limits[0] + 1, Math.min(limits[2] - 1, wall.x));
       wall.z = Math.max(limits[1] + 1, Math.min(limits[3] - 1, wall.z));
       if (Math.abs(x - wall.x) + Math.abs(z - wall.z) < 0.00001) return 0;
@@ -198,12 +157,13 @@ export async function createMario(ctx, assets, audioEvent) {
     },
   };
 
-  const previous = new Float32Array(88),
-    current = new Float32Array(88);
+  const previous = new Float32Array(poseField.length),
+    current = new Float32Array(poseField.length);
   let remainder = 0,
     yaw = 0,
     pitch = 0.22,
     arm = 5.4,
+    maxArm = 9.5,
     cameraTime = 0;
   let cameraSnap = true,
     livesInWorld = false;
@@ -213,11 +173,18 @@ export async function createMario(ctx, assets, audioEvent) {
     previous.set(current);
     current.set(engine.HEAPF32.subarray(ptr, ptr + current.length));
   }
-  function warp(x, z, direction = yaw, height) {
+  function warp(x, z, direction = yaw, height, cameraPitch) {
     const ground = height ?? ctx.collide.groundAt(x, z, ctx.heightAt(x, z) + 1.4);
     origin.set(x, ground, z);
     yaw = direction;
-    pitch = -0.065;
+    pitch = cameraPitch ?? -0.065;
+    if (cameraPitch !== undefined) {
+      // Fit the whole row on the Tech Tower lawn, including in portrait.
+      const halfFov = Math.tan(ctx.camera.fov * Math.PI / 360) * ctx.camera.aspect;
+      arm = Math.max(5.4, 4.5 / halfFov - 5.4);
+      maxArm = Math.max(9.5, arm);
+    }
+    items.reset();
     engine._campus_spawn(0, Math.round((Math.PI - yaw) / radians));
     tick(0, 0, 0);
     previous.set(current);
@@ -251,6 +218,8 @@ export async function createMario(ctx, assets, audioEvent) {
     }
     torso.rotation.set(...[85, 86, 87].map((i) => asAngle(previous[i], current[i], t)), 'YXZ');
     expression(current);
+    root.visible = shadow.visible = !current[poseField.inCannon];
+    items.render(current, avatar.pos, root.rotation.y);
     avatar.grounded = !current[77];
     avatar.camYaw = yaw;
     avatar.camPitch = -pitch;
@@ -268,12 +237,19 @@ export async function createMario(ctx, assets, audioEvent) {
     // Landmark doors and trains can relocate the avatar through the scene API.
     if (avatar.pos.distanceToSquared(lastAvatar) > 0.5)
       warp(avatar.pos.x, avatar.pos.z, avatar.camYaw, avatar.pos.y);
-    yaw += input.lookX;
-    pitch = T.MathUtils.clamp(pitch + input.lookY, -0.3, 1.05);
-    arm = T.MathUtils.clamp(arm + input.zoom, 2.7, 9.5);
+    if (current[poseField.inCannon]) {
+      engine._campus_cannon_look(Math.round(-input.lookX / radians), Math.round(input.lookY / radians));
+    } else {
+      yaw += input.lookX;
+      pitch = T.MathUtils.clamp(pitch + input.lookY, -0.3, 1.05);
+    }
+    arm = T.MathUtils.clamp(arm + input.zoom, 2.7, maxArm);
     remainder += Math.min(0.35, dt);
     while (remainder >= step) {
       tick(input.x, input.y, input.buttons | input.taps);
+      items.step(previous, current);
+      if (current[poseField.inCannon]) yaw = Math.PI - current[poseField.faceYaw] * radians;
+      if (previous[poseField.inCannon] && !current[poseField.inCannon]) cameraSnap = true;
       input.taps = 0;
       remainder -= step;
       // Stay inside the port's signed 16-bit collision/animation coordinate range.
@@ -298,6 +274,13 @@ export async function createMario(ctx, assets, audioEvent) {
     const now = performance.now(),
       delta = Math.min(0.35, (now - cameraTime) / 1000);
     cameraTime = now;
+    if (current[poseField.inCannon]) {
+      const a = current[poseField.faceYaw] * radians, p = current[poseField.facePitch] * radians;
+      cameraGoal.set(Math.sin(a) * Math.cos(p), Math.sin(p), Math.cos(a) * Math.cos(p));
+      ctx.camera.position.copy(avatar.pos).addScaledVector(cameraGoal, 0.25);
+      ctx.camera.lookAt(aim.copy(ctx.camera.position).add(cameraGoal));
+      return;
+    }
     aim.copy(avatar.pos).y += 1.15;
     cameraGoal.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     cameraGoal.multiplyScalar(arm).add(aim);
@@ -316,6 +299,9 @@ export async function createMario(ctx, assets, audioEvent) {
     update,
     camera,
     root,
+    get interaction() {
+      return items.interaction(current);
+    },
     get yaw() {
       return yaw;
     },
@@ -328,6 +314,9 @@ export async function createMario(ctx, assets, audioEvent) {
         animation: current[78],
         frame: current[79],
         action: current[80],
+        wingCap: current[poseField.capTime] > 0,
+        inCannon: !!current[poseField.inCannon],
+        ridingShell: !!current[poseField.riding],
       };
     },
   };
