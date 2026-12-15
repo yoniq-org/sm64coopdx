@@ -1,38 +1,9 @@
-import { actorGeometry, setDecal } from './actor-mesh.js';
+import { actorMeshes, poseJoints } from './actor-mesh.js';
 
 const angle = Math.PI / 32768;
 
 export async function spawnModels(T, data, head) {
-  const textures = new Map();
-  const loader = new T.TextureLoader();
-  await Promise.all(Object.entries(data.textures).map(async ([file, [, , clampS, clampT]]) => {
-    const texture = await loader.loadAsync('/generated/mario/objects/' + file);
-    texture.flipY = false;
-    texture.colorSpace = T.SRGBColorSpace;
-    texture.wrapS = clampS ? T.ClampToEdgeWrapping : T.RepeatWrapping;
-    texture.wrapT = clampT ? T.ClampToEdgeWrapping : T.RepeatWrapping;
-    textures.set(file, texture);
-  }));
-
-  function mesh(name) {
-    const group = new T.Group();
-    group.name = name;
-    for (const part of data.meshes[name]) {
-      const [width, height] = data.textures[part.texture] || [32, 32];
-      const color = new T.Color().setRGB(...part.rgb.map((value) => value / 255), T.SRGBColorSpace);
-      const unlit = part.unlit || name === 'wing';
-      const Material = unlit ? T.MeshBasicMaterial : T.MeshLambertMaterial;
-      const material = new Material({ color, map: textures.get(part.texture) || null });
-      if (unlit) {
-        material.side = T.DoubleSide;
-        material.alphaTest = 0.45;
-      } else if (part.decal && material.map) {
-        setDecal(material);
-      }
-      group.add(new T.Mesh(actorGeometry(T, part.vertices, width, height), material));
-    }
-    return group;
-  }
+  const mesh = await actorMeshes(T, data, 'objects');
 
   const wings = [];
   const feather = mesh('wing');
@@ -67,11 +38,7 @@ export async function spawnModels(T, data, head) {
   }
   function animateKoopa(clip, tick, bare) {
     const frames = data.clips[clip], frame = frames[tick % frames.length];
-    joints[0].position.fromArray(frame);
-    for (let i = 0; i < joints.length; i++) {
-      const j = 3 + i * 3;
-      joints[i].rotation.set(frame[j] * angle, frame[j + 1] * angle, frame[j + 2] * angle, 'ZYX');
-    }
+    poseJoints(joints, frame);
     for (const { normal, alternate, bareBody } of variants) {
       alternate.visible = bareBody ? bare : tick % 97 < 4;
       normal.visible = !alternate.visible;
@@ -83,6 +50,6 @@ export async function spawnModels(T, data, head) {
       wing.rotation.x = (i ? 1 : -1) * wingAngle * angle;
     }
   }
-  return { box: mesh('box'), cannonBase: mesh('cannonBase'), cannonBarrel: mesh('cannonBarrel'),
+  return { box: mesh('box'), cannonShaft: mesh('cannonShaft'), cannonBase: mesh('cannonBase'), cannonBarrel: mesh('cannonBarrel'),
     cap: mesh('cap'), shell: mesh('shell'), koopa, animateKoopa, flap };
 }

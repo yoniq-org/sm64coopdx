@@ -51,7 +51,7 @@ export function sound() {
     enabled = localStorage.getItem('campus64:sound') !== 'off';
   } catch {}
   const cache = new Map();
-  async function sample(name) {
+  function sample(name) {
     if (!cache.has(name))
       cache.set(
         name,
@@ -63,7 +63,7 @@ export function sound() {
       );
     return cache.get(name);
   }
-  async function play(name, vol, rate = 1) {
+  async function play(name, vol, rate = 1, delay = 0) {
     if (!enabled || !active || !ctx || ctx.state !== 'running') return;
     const data = await sample(name);
     if (!data || !enabled || !active) return;
@@ -73,7 +73,7 @@ export function sound() {
     voice.playbackRate.value = rate;
     amp.gain.value = vol;
     voice.connect(amp).connect(master);
-    voice.start();
+    voice.start(ctx.currentTime + delay);
     voice.onended = () => {
       voice.disconnect();
       amp.disconnect();
@@ -91,6 +91,7 @@ export function sound() {
         master = ctx.createGain();
         master.gain.value = enabled ? 0.7 : 0;
         master.connect(ctx.destination);
+        sample('mario_here_we_go');
       }
       ctx.resume().catch(() => {});
     },
@@ -107,7 +108,7 @@ export function sound() {
     start() {
       play('mario_lets_a_go', 0.75);
     },
-    event(voice, id, variant) {
+    event(voice, id, variant, volume = 1) {
       if (voice) {
         const options = voices[id];
         if (options) play('mario_' + options[Math.abs(variant) % options.length], 0.8);
@@ -115,8 +116,25 @@ export function sound() {
       }
       const bank = id >>> 28;
       const sound = (bank << 8) | ((id >>> 16) & 255);
+      // The US lunge layers two barks and a metallic snap. Ordinary hops rattle the chain.
+      if (sound === 0x33a) {
+        play('chain_chomp_bark', volume * 0.8, 2 ** (-5 / 12));
+        play('chain_chomp_bark', volume * 0.8, 2 ** (-5 / 12), 0.26);
+        return play('step_metal', volume * 0.25, 4.75, 0.015);
+      }
+      if (sound === 0x339) {
+        play('step_grass', volume * 0.38, 2 ** (-10 / 12));
+        return play('step_metal', volume * 0.38, 4.5, 0.125);
+      }
+      if (sound === 0x503) return play('bowser_walk', volume * 0.75);
+      if (sound === 0x56a) {
+        play('mips_hop', volume * 0.38, 2 ** (7 / 12));
+        return play('mips_hop', volume * 0.43, 2 ** (-3 / 12), 0.09);
+      }
       if (sound === 0x341) return play('break_box', 0.7);
-      if (sound === 0x347) return play('cannon_up', 0.6);
+      if (sound === 0x50d || sound === 0x347) return play('cannon_up', 0.6);
+      if (sound === 0x50e) return play('cannon_turn', 0.6);
+      if (sound === 0x50f) return play('cannon_tilt', 0.6);
       if (sound === 0x51a) return play('cannon_shot', 0.85);
       if (sound === 0x059) return play('cannon_shot', 0.4, 1.22);
       if (bank !== 0) return;

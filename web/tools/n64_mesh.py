@@ -45,13 +45,13 @@ def rgba16_png(path, segment, address, width, height):
 
 
 class DisplayLists:
-    def __init__(self, segment):
+    def __init__(self, segment, lighting=True):
         self.segment = segment
         self.color = (255, 255, 255)
         self.textured = False
         self.texture = None
         self.width = self.height = 32
-        self.lighting = True
+        self.lighting = lighting
         self.decal = False
         self.clamp_s = self.clamp_t = False
         self.verts = [None] * 16
@@ -107,3 +107,62 @@ class DisplayLists:
                 vertices = groups.setdefault(key, [])
                 for shift in (16, 8, 0):
                     vertices.extend(self.verts[((w1 >> shift) & 255) // 10])
+
+
+def actor_meshes(segments, lists, output, lighting=True):
+    meshes, textures = {}, {}
+    for name, addresses in lists.items():
+        meshes[name] = []
+        for address in addresses:
+            number = address >> 24
+            reader = DisplayLists(segments[number], lighting)
+            parts = reader.read(address & 0xffffff, materials=True)
+            for part in parts:
+                offset = part['texture']
+                if offset is None:
+                    continue
+                file = f'{number:02x}{offset:06x}.png'
+                if file not in textures:
+                    tile = reader.tiles[offset]
+                    rgba16_png(output / file, segments[number], offset, *tile[:2])
+                    textures[file] = tile
+                part['texture'] = file
+            meshes[name].extend(parts)
+    return meshes, textures
+
+
+def animated_parts(rom, pos):
+    """Read the joint hierarchy of an actor GEO with a single animated branch."""
+    bones, parents, lists, alpha = [], [-1], {}, set()
+    joint = -1
+    while rom[pos] != 0x01:  # GEO_END
+        op = rom[pos]
+        if op == 0x04:
+            parents.append(joint)
+        elif op == 0x05:
+            parents.pop()
+            joint = parents[-1] if parents else -1
+        elif op == 0x13:  # GEO_ANIMATED_PART
+            x, y, z, address = struct.unpack_from('>3hI', rom, pos + 2)
+            name = f'{address:08x}' if address else None
+            if name:
+                lists[name] = [address]
+                if rom[pos + 1] == 4:  # LAYER_ALPHA
+                    alpha.add(name)
+            joint = len(bones)
+            bones.append({'parent': parents[-1], 'offset': [x, y, z], 'mesh': name})
+        elif op not in (0x16, 0x1d):  # GEO_SHADOW, GEO_SCALE
+            raise ValueError(f'Unexpected actor GEO command {op:#x} at {pos:#x}')
+        pos += {0x13: 12, 0x16: 8, 0x1d: 8}.get(op, 4)
+    return bones, lists, alpha
+
+
+def animation_frames(segment, address, bone_count):
+    _, _, _, _, count, joints, values, indices, _ = struct.unpack_from('>6hIII', segment, address)
+    if joints != bone_count:
+        raise ValueError('Animation does not match its scene graph')
+    indices &= 0xffffff
+    values &= 0xffffff
+    channels = list(struct.iter_unpack('>HH', segment[indices:indices + (joints + 1) * 12]))
+    return [[struct.unpack_from('>h', segment, values + 2 * (start + min(frame, size - 1)))[0]
+             for size, start in channels] for frame in range(count)]

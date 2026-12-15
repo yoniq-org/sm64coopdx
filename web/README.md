@@ -30,17 +30,27 @@ The game requires WebGL 2. The renderer uses GT Simulator's automatic graphics s
 
 Select **Enter campus** to start at the Tech Tower lawn. **Campus map** lets you choose a named landmark or building, or drop a pin anywhere. The map also supports panning and zooming. Open it during play with M or the minimap. Use E at a marked doorway to visit a modeled interior. Esc opens the pause menu.
 
+The live coordinates above the minimap give Mario’s world position in metres, to two decimal places. X increases east, Y measures height above the world origin, and Z increases south. Use X and Z for map placements. Include Y to specify a floor, rooftop, or spot in the air.
+
+At Bobby Dodd Stadium, Bowser in the Sky starts at midfield at X 414.02, Z 239.11. He charges Mario on foot and follows him through jumps. Take flight with the Wing Cap or cross a sideline or end line and Bowser patrols the turf. Land inside the field and he picks up the chase again. The field extends from X 389.80 to 437.81 and Z 184.05 to 292.53.
+
+At Russ Chandler Stadium, Chain Chomp guards the mound. Its wooden post is fixed at X 233.11, Y −8.69, Z −314.46. Approach to hear the bark and trigger a lunge. Mario can stand on the post and ground-pound it while the chain holds.
+
+MIPS starts on the turf at Roe Stamps Field at X −554.77, Z −239.08. Approach and he runs to another spot on the field. Face him and use Punch or Dive to catch him. Press Punch again on the ground to put him down and repeat the chase. If Mario carries him off the field or uses the campus map to travel, MIPS stays on the field.
+
 Three objects stand side by side on the Tech Tower lawn, seven metres in front of Mario when he spawns.
 
 - **Front-left — red Wing Cap box.** Jump into the underside of the floating box and collect the cap it releases. Triple-jump or launch from the cannon to fly.
-- **Straight ahead — cannon.** Walk into the cannon or use its nearby **Enter cannon** prompt. Aim with the movement controls and press Jump to launch Mario.
+- **Straight ahead — cannon.** Drop into the square opening in the lawn. The cannon rises, swivels and tilts into position. When the sight appears, aim with the movement controls and press Jump to launch Mario.
 - **Front-right — Koopa.** Land on the turtle to knock its shell loose. Land on the shell or run into it to ride. Jump to hop over obstacles and crouch on the ground to dismount.
+
+Touch the **T** in the Tech Tower sign facing the spawn lawn to collect it. Mario hovers at the point of contact and performs his star dance as the letter circles him. He drops one second after saying “Here we go!” The letter stays collected until the page reloads.
 
 | Action | Keyboard and mouse | Gamepad |
 | --- | --- | --- |
 | Move | W A S D | Left stick |
 | Jump | Space or J | A / Cross |
-| Punch, kick or dive | X or K | X / Square |
+| Punch, kick, dive, grab or put down | X or K | X / Square |
 | Crouch or ground pound | Shift or Ctrl | LT / L2 |
 | Look around | Drag or arrow keys | Right stick |
 | Camera distance | Mouse wheel | |
@@ -57,7 +67,7 @@ Touch devices have a movement stick, camera drag, and A, B and Z buttons. The pl
 | `web/public/` | The interface, fonts, campus cover, map image and searchable location directory included in Git. |
 | `web/src/`, `web/engine/`, `web/tools/`, `web/server.mjs` | Browser and engine source, build and test tools, and the Node.js server. |
 | `rom/` | Each builder's local ROM. Git tracks the directory instructions. |
-| `web/build/` | Ignored build products, including the compiled engine, native decoder and complete playable site. The build extracts Mario, the spawn actors, their textures, animations and audio from the local ROM and renders the title portrait here. |
+| `web/build/` | Ignored build products, including the compiled engine, native decoder and complete playable site. The build extracts Mario, the Tech Tower actors, Bowser, Chain Chomp, MIPS, and their textures, animations and audio from the local ROM and renders the title portrait here. |
 
 To update the checked-in campus artwork after a scenery change, run `npm run campus-art` after building. It renders the scenery without loading Mario and writes the cover, atlas and locations into `web/build/public/campus/`. Review and copy those three files into `web/public/campus/` to include them in a commit.
 

@@ -1,5 +1,42 @@
 import assert from 'node:assert/strict';
 
+async function checkCannonOpening(page) {
+  const sample = await page.evaluate(() => {
+    const { ctx } = window.campusTest, T = ctx.THREE, c = ctx.scene.getObjectByName('Cannon').position;
+    // View a bright plane below grade. Grass, asphalt and brick must occlude it
+    // everywhere except the same square that accepts Mario.
+    const plane = new T.Mesh(new T.PlaneGeometry(4, 4), new T.MeshBasicMaterial({ color: 0xff00ff, toneMapped: false }));
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.set(c.x, c.y - 0.8, c.z);
+    const camera = new T.OrthographicCamera(-2, 2, 2, -2, 0.1, 25);
+    camera.position.set(c.x, c.y + 10, c.z);
+    camera.up.set(0, 0, -1);
+    camera.lookAt(c);
+    const size = 60, target = new T.WebGLRenderTarget(size, size), pixels = new Uint8Array(size * size * 4);
+    const saved = ctx.renderer.getRenderTarget();
+    ctx.scene.add(plane);
+    plane.updateWorldMatrix(true, false);
+    try {
+      ctx.renderer.setRenderTarget(target);
+      ctx.renderer.render(ctx.scene, camera);
+      ctx.renderer.readRenderTargetPixels(target, 0, 0, size, size, pixels);
+      const marker = (x, z) => {
+        const i = 4 * (Math.floor((2 - z) * size / 4) * size + Math.floor((2 + x) * size / 4));
+        return pixels[i] > 220 && pixels[i + 1] < 30 && pixels[i + 2] > 220;
+      };
+      return { inside: [-0.95, 0, 0.95].every(x => [-0.95, 0, 0.95].every(z => marker(x, z))),
+        outside: [[-1.3, 0], [1.3, 0], [0, -1.3], [0, 1.3]].some(([x, z]) => marker(x, z)) };
+    } finally {
+      ctx.renderer.setRenderTarget(saved);
+      ctx.scene.remove(plane);
+      plane.geometry.dispose();
+      plane.material.dispose();
+      target.dispose();
+    }
+  });
+  assert.deepEqual(sample, { inside: true, outside: false });
+}
+
 export async function checkSpawnLayout(page) {
   const slots = await page.evaluate(async () => {
     const { ctx, game } = await (await import('/src/app.js')).loadGame();
@@ -14,7 +51,9 @@ export async function checkSpawnLayout(page) {
         if (!part.isMesh) return;
         const positions = part.geometry.getAttribute('position');
         for (let i = 0; i < positions.count; i++) {
-          vertex.fromBufferAttribute(positions, i).applyMatrix4(part.matrixWorld).project(ctx.camera);
+          vertex.fromBufferAttribute(positions, i).applyMatrix4(part.matrixWorld);
+          if (name === 'Cannon' && vertex.y < model.position.y - 1) continue;
+          vertex.project(ctx.camera);
           left = Math.min(left, vertex.x);
           right = Math.max(right, vertex.x);
           bottom = Math.min(bottom, vertex.y);
@@ -37,6 +76,7 @@ export async function checkSpawnLayout(page) {
 
 export async function checkSpawnPlay(page) {
   await page.keyboard.press('Escape');
+  await checkCannonOpening(page);
   const pickup = await page.evaluate(() => {
     const { ctx, game } = window.campusTest;
     const group = ctx.scene.getObjectByName('Spawn items');
@@ -66,13 +106,64 @@ export async function checkSpawnPlay(page) {
     game.root.traverse((o) => { if (o.name === 'wing' && o.visible) visibleWings++; });
     step(230);
     const restocked = box.visible;
-    walkTo(cannon.position.x, cannon.position.z + 1.55);
-    return { released, restocked, equipped: !cap.visible && game.pose.wingCap, visibleWings, prompt: game.interaction?.label };
+    walkTo(box.position.x, cannon.position.z + 2.6);
+    walkTo(cannon.position.x, cannon.position.z + 1.8);
+    return { released, restocked, equipped: !cap.visible && game.pose.wingCap, visibleWings };
   });
-  assert.deepEqual(pickup, { released: true, restocked: true, equipped: true, visibleWings: 2, prompt: 'Enter cannon' });
+  assert.deepEqual(pickup, { released: true, restocked: true, equipped: true, visibleWings: 2 });
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: /Enter cannon/ }).waitFor();
   await page.keyboard.press('e');
+  assert.equal(await page.evaluate(() => window.campusTest.game.pose.inCannon), false);
+  await page.keyboard.press('Escape');
+  const opening = await page.evaluate(() => {
+    const { ctx, game } = window.campusTest, { cannon, step } = window.campusTest.spawn;
+    const shaft = cannon.getObjectByName('cannonShaft'), carriage = cannon.getObjectByName('Cannon carriage');
+    const barrel = cannon.getObjectByName('cannonBarrel');
+    const v = new ctx.THREE.Vector3(), rim = [];
+    shaft.updateWorldMatrix(true, true);
+    shaft.traverse((part) => {
+      if (!part.isMesh) return;
+      const points = part.geometry.getAttribute('position');
+      for (let i = 0; i < points.count; i++) {
+        v.fromBufferAttribute(points, i).applyMatrix4(part.matrixWorld);
+        if (v.y > cannon.position.y - 1) {
+          const surface = ctx.collide.groundAt(v.x, v.z, ctx.heightAt(v.x, v.z) + 1.4, 0);
+          rim.push({ y: v.y, error: Math.abs(v.y - surface) });
+        }
+      }
+    });
+    const resting = new ctx.THREE.Box3().setFromObject(carriage, true).max.y;
+    let fall = 0, airborneFrames = 0;
+    for (let i = 0; i < 90 && !game.pose.inCannon; i++) {
+      step(1, 0, 0.7);
+      if (game.pose.floor < cannon.position.y - 5 && game.pose.airborne) {
+        fall = Math.max(fall, cannon.position.y - game.pose.position[1]);
+        airborneFrames++;
+      }
+    }
+    const loaded = game.pose.inCannon;
+    const startY = carriage.position.y, startYaw = carriage.rotation.y;
+    step(30, 1, -1, 0x8000); // An early press during the lift must leave Mario seated.
+    game.camera();
+    const cameraStart = ctx.camera.position.clone();
+    const rising = game.pose.inCannon && !game.pose.cannonReady && carriage.visible &&
+      carriage.position.y > startY + 100 && Math.abs(barrel.rotation.x) < 0.001;
+    step(40);
+    const raisedY = carriage.position.y;
+    step(24);
+    const turned = Math.abs(carriage.rotation.y - startYaw) > 1.3 && Math.abs(barrel.rotation.x) < 0.001;
+    step(20);
+    game.camera();
+    return { loaded, fall, airborneFrames, rising, turned, tilted: barrel.rotation.x > 0.6,
+      raised: raisedY - startY, outside: carriage.visible && !game.pose.cannonReady &&
+        ctx.camera.position.distanceTo(cameraStart) > 1 && ctx.camera.position.distanceTo(cannon.position) > 3,
+      level: Math.max(...rim.map(p => p.error)), slope: Math.max(...rim.map(p => p.y)) - Math.min(...rim.map(p => p.y)),
+      below: Math.min(...rim.map(p => p.y)) - resting };
+  });
+  assert.ok(opening.loaded && opening.fall > 1 && opening.airborneFrames >= 6 && opening.rising && opening.turned &&
+    opening.tilted && opening.raised >= 340 && opening.outside && opening.level < 0.002 && opening.slope > 0.3 &&
+    opening.below > 0.4, JSON.stringify(opening));
+  await page.keyboard.press('Escape');
   await page.locator('#cannon-sight').waitFor();
   await page.keyboard.press('Escape');
   const launch = await page.evaluate(() => {
@@ -82,7 +173,8 @@ export async function checkSpawnPlay(page) {
     const yaw = game.yaw;
     step(13, 1, -1);
     game.camera();
-    const aimed = !game.root.visible && !cannon.visible && Math.abs(game.yaw - yaw) > 0.2;
+    const aimed = game.pose.cannonReady && !game.root.visible && !cannon.getObjectByName('Cannon carriage').visible &&
+      Math.abs(game.yaw - yaw) > 0.2;
     step(1, 0, 0, 0x8000);
     const shot = game.pose.action === 0x098 && game.root.visible;
     let flying = false;
@@ -91,9 +183,32 @@ export async function checkSpawnPlay(page) {
       if (game.pose.action === 0x099) { flying = true; break; }
     }
     const [x, y, z] = game.pose.position;
-    return { aimed, shot, flying, across: Math.hypot(x - start[0], z - start[2]), up: y - start[1] };
+    const reset = cannon.getObjectByName('Cannon carriage');
+    return { aimed, shot, flying, retracted: reset.visible && reset.position.y < -330,
+      across: Math.hypot(x - start[0], z - start[2]), up: y - start[1] };
   });
-  assert.ok(launch.aimed && launch.shot && launch.flying && launch.across > 25 && launch.up > 12, JSON.stringify(launch));
+  assert.ok(launch.aimed && launch.shot && launch.flying && launch.retracted && launch.across > 25 && launch.up > 12,
+    JSON.stringify(launch));
+  const approaches = await page.evaluate(() => {
+    const { game } = window.campusTest, { cannon, step } = window.campusTest.spawn;
+    const c = cannon.position;
+    function approach(direction, holdJump = 0) {
+      game.warp(c.x, c.z + direction * 6, direction === 1 ? 0 : Math.PI);
+      let takeoff = -1, crossedAirborne = false;
+      for (let i = 0; i < 100; i++) {
+        const [, y, z] = game.pose.position;
+        const distance = (z - c.z) * direction;
+        if (holdJump && takeoff < 0 && distance < 2.5) takeoff = i;
+        step(1, 0, 1, takeoff >= 0 && i - takeoff < holdJump ? 0x8000 : 0);
+        if (Math.abs(distance) < 0.6 && y > c.y + 0.5 && game.pose.airborne) crossedAirborne = true;
+        if (game.pose.inCannon || distance < -3) break;
+      }
+      return { entered: game.pose.inCannon, crossedAirborne };
+    }
+    return [approach(1), approach(-1), approach(1, 1), approach(1, 9)];
+  });
+  assert.deepEqual(approaches, [{ entered: true, crossedAirborne: false }, { entered: true, crossedAirborne: false },
+    { entered: true, crossedAirborne: true }, { entered: false, crossedAirborne: true }]);
   const ride = await page.evaluate(() => {
     const { game } = window.campusTest, { step, walkTo, koopa, shell, home } = window.campusTest.spawn;
     game.warp(home[0], home[2], 0, home[1], 0.3);
@@ -132,5 +247,5 @@ export async function checkSpawnPlay(page) {
   assert.ok(ride.intact && ride.knockedLoose && ride.mounted && ride.hopped && ride.distance > 4 &&
     ride.underMario && ride.dismounted && ride.returned, JSON.stringify(ride));
   await page.keyboard.press('Escape');
-  console.log('Opened the red box, flew with the Wing Cap from the aimed cannon, and stomped, rode and dismounted the Koopa shell.');
+  console.log('Checked the open shaft through the pavement, ran in from both sides, watched the cannon deploy, and aimed and fired. Also jumped across it, flew with the Wing Cap, and rode the Koopa shell.');
 }

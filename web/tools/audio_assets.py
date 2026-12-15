@@ -22,7 +22,9 @@ def prepare(rom, extractor, cache, output):
     args.append('--only-samples')
     # Bank and instrument numbers from sound/sequences/00_sound_player.s.
     object_samples = {}
-    for name, bank, index in [('break_box', '05', 7), ('cannon_up', '06', 10), ('cannon_shot', '07', 3)]:
+    for name, bank, index in [('break_box', '05', 7), ('cannon_up', '06', 10), ('cannon_turn', '06', 11),
+                              ('cannon_tilt', '06', 12), ('cannon_shot', '07', 3),
+                              ('bowser_walk', '06', 1), ('chain_chomp_bark', '07', 14), ('mips_hop', '06', 0)]:
         bank_data = json.loads((root / 'sound/sound_banks' / (bank + '.json')).read_text())
         instrument = bank_data['instruments'][bank_data['instrument_list'][index]]
         object_samples[f"sound/samples/{bank_data['sample_bank']}/{instrument['sound']}.aiff"] = name
@@ -33,7 +35,7 @@ def prepare(rom, extractor, cache, output):
             continue
         if path in object_samples:
             key = object_samples[path]
-        elif not (key.startswith('mario_') or key in ['step_grass', 'step_stone', 'step_default', 'heavy_landing']):
+        elif not (key.startswith('mario_') or key in ['step_grass', 'step_metal', 'step_stone', 'step_default', 'heavy_landing']):
             continue
         idx = spec[-1]['us'][1]
         samples[key] = cache / (key + '.aiff')

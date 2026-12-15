@@ -1,5 +1,9 @@
 import initMario from '/generated/mario.mjs';
 import { actorGeometry, setDecal, shadowMesh } from './actor-mesh.js';
+import { createFieldBowser } from './field-bowser.js';
+import { createChainChomp } from './chain-chomp.js';
+import { createMips } from './mips.js';
+import { createTowerLetter } from './tower-letter.js';
 import { createSpawnItems, poseField } from './spawn-items.js';
 
 const units = 92; // SM64 units per campus metre
@@ -22,7 +26,10 @@ async function buildModel(T, model) {
   const textures = new Map();
   const loader = new T.TextureLoader();
   const parts = model.bones;
-  const ids = new Set([...model.eyes, ...parts.flatMap((bone) => bone.parts.map((p) => p.texture))]);
+  const ids = new Set(model.eyes);
+  for (const bone of parts) {
+    for (const part of bone.parts.concat(bone.open || [], bone.peace || [])) ids.add(part.texture);
+  }
   for (const id of ids) {
     if (id !== null) textures.set(id, loader.loadAsync('/generated/mario/' + id + '.png'));
   }
@@ -42,29 +49,34 @@ async function buildModel(T, model) {
       torso.add(joint);
     } else parent.add(joint);
     joints.push(joint);
-    const hand = bone.open ? { closed: new T.Group(), open: new T.Group() } : null;
-    if (hand) {
-      hands.push(hand);
-      joint.add(hand.closed, hand.open);
-      hand.open.visible = false;
+    const variants = bone.open ? [bone.parts, bone.open, bone.peace].filter(Boolean) : [bone.parts];
+    const hand = [];
+    for (const parts of variants) {
+      const group = bone.open ? new T.Group() : joint;
+      if (bone.open) {
+        joint.add(group);
+        group.visible = !hand.length;
+        if (parts === bone.peace) group.name = 'mario_right_hand_peace';
+        hand.push(group);
+      }
+      for (const part of parts) {
+        const geom = actorGeometry(T, part.vertices);
+        const color = new T.Color().setRGB(...part.rgb.map((c) => c / 255), T.SRGBColorSpace);
+        const mat = new T.MeshLambertMaterial({ color, map: textures.get(part.texture) || null });
+        if (mat.map) setDecal(mat);
+        if (part.texture === model.eyes[0]) eyes = mat;
+        group.add(new T.Mesh(geom, mat));
+      }
     }
-    for (const part of bone.parts.concat(bone.open || [])) {
-      const geom = actorGeometry(T, part.vertices);
-      const color = new T.Color().setRGB(...part.rgb.map((c) => c / 255), T.SRGBColorSpace);
-      const mat = new T.MeshLambertMaterial({ color, map: textures.get(part.texture) || null });
-      if (mat.map) setDecal(mat);
-      if (part.texture === model.eyes[0]) eyes = mat;
-      const group = hand ? (bone.open.includes(part) ? hand.open : hand.closed) : joint;
-      group.add(new T.Mesh(geom, mat));
-    }
+    if (bone.open) hands.push(hand);
   }
   const eyeTextures = model.eyes.map((id) => textures.get(id));
   function expression(state) {
     const frame = state[83] ? state[83] - 1 : model.blink[state[84]] || 0;
     eyes.map = eyeTextures[frame] || eyeTextures[0];
     for (const hand of hands) {
-      hand.open.visible = state[81] === 1;
-      hand.closed.visible = !hand.open.visible;
+      const selected = hand[state[81]] ? state[81] : 0;
+      hand.forEach((mesh, i) => { mesh.visible = i === selected; });
     }
     const punch = state[82],
       part = punch >> 6,
@@ -75,16 +87,19 @@ async function buildModel(T, model) {
 }
 
 export async function loadMarioAssets() {
-  const [engine, model, animation, actors] = await Promise.all([
+  const [engine, model, animation, actors, bowser, chomp, mips] = await Promise.all([
     initMario(),
     fetchAsset('model.json', 'json'),
     fetchAsset('animations.bin', 'arrayBuffer'),
     fetchAsset('objects/actors.json', 'json'),
+    fetchAsset('bowser/actor.json', 'json'),
+    fetchAsset('chomp/actor.json', 'json'),
+    fetchAsset('mips/actor.json', 'json'),
   ]);
   const ptr = engine._malloc(animation.byteLength);
   engine.HEAPU8.set(new Uint8Array(animation), ptr);
   if (!engine._campus_animations(ptr, animation.byteLength)) throw new Error('Invalid Mario animation table');
-  return { engine, model, actors };
+  return { engine, model, actors, bowser, chomp, mips };
 }
 
 export async function createMario(ctx, assets, audioEvent, notify) {
@@ -102,7 +117,14 @@ export async function createMario(ctx, assets, audioEvent, notify) {
   const avatar = ctx.avatar;
   avatar.object = root;
   const origin = new T.Vector3();
-  const items = await createSpawnItems(ctx, assets.actors, joints[3], engine, origin, units, notify);
+  const towerLetter = createTowerLetter(ctx, origin, units);
+  engine.towerLetterContact = towerLetter.contact;
+  const [items, bowser, chomp, mips] = await Promise.all([
+    createSpawnItems(ctx, assets.actors, joints[3], engine, origin, units, notify),
+    createFieldBowser(ctx, assets.bowser, engine, units, audioEvent),
+    createChainChomp(ctx, assets.chomp, engine, units),
+    createMips(ctx, assets.mips, engine, units, root, joints[11], audioEvent),
+  ]);
   const localPoint = new T.Vector3();
   const wall = new T.Vector3();
   const aim = new T.Vector3();
@@ -131,6 +153,7 @@ export async function createMario(ctx, assets, audioEvent, notify) {
       const wy = origin.y + y / units;
       let ceil = 20000;
       for (const s of ctx.collide.shapesAt(wx, wz)) {
+        if (items.cutsSurface(wx, s.bottom, wz)) continue;
         if (s.bottom >= wy - 0.05) ceil = Math.min(ceil, (s.bottom - origin.y) * units);
       }
       const room = ctx.interiors?.room;
@@ -146,8 +169,8 @@ export async function createMario(ctx, assets, audioEvent, notify) {
       const data = engine.HEAPF32;
       const [x, z] = coords(data[ptr], data[ptr + 1]);
       wall.set(x, origin.y + (y + offset) / units, z);
-      ctx.collide.resolve(wall, radius / units, 0.03);
-      items.resolveKoopa(wall, radius / units);
+      if (!items.cutsSurface(x, wall.y, z)) ctx.collide.resolve(wall, radius / units, 0.03);
+      items.resolveWalls(wall, radius / units, origin.y + y / units);
       wall.x = Math.max(limits[0] + 1, Math.min(limits[2] - 1, wall.x));
       wall.z = Math.max(limits[1] + 1, Math.min(limits[3] - 1, wall.z));
       if (Math.abs(x - wall.x) + Math.abs(z - wall.z) < 0.00001) return 0;
@@ -169,11 +192,13 @@ export async function createMario(ctx, assets, audioEvent, notify) {
     livesInWorld = false;
   const asAngle = (a, b, t) => (a + (((((b - a + 32768) % 65536) + 65536) % 65536) - 32768) * t) * radians;
   function tick(right, forward, buttons) {
+    mips.syncTarget(origin, current);
     const ptr = engine._campus_tick(right, forward, buttons, Math.round(-yaw / radians)) >>> 2;
     previous.set(current);
     current.set(engine.HEAPF32.subarray(ptr, ptr + current.length));
   }
   function warp(x, z, direction = yaw, height, cameraPitch) {
+    mips.leave();
     const ground = height ?? ctx.collide.groundAt(x, z, ctx.heightAt(x, z) + 1.4);
     origin.set(x, ground, z);
     yaw = direction;
@@ -186,6 +211,7 @@ export async function createMario(ctx, assets, audioEvent, notify) {
     }
     items.reset();
     engine._campus_spawn(0, Math.round((Math.PI - yaw) / radians));
+    current.fill(0);
     tick(0, 0, 0);
     previous.set(current);
     avatar.pos.copy(origin);
@@ -219,8 +245,12 @@ export async function createMario(ctx, assets, audioEvent, notify) {
     torso.rotation.set(...[85, 86, 87].map((i) => asAngle(previous[i], current[i], t)), 'YXZ');
     expression(current);
     root.visible = shadow.visible = !current[poseField.inCannon];
-    items.render(current, avatar.pos, root.rotation.y);
-    avatar.grounded = !current[77];
+    towerLetter.render(current[poseField.towerDanceFrame] ? Math.max(1, mix(poseField.towerDanceFrame)) : 0, avatar.pos);
+    items.render(previous, current, t, avatar.pos, root.rotation.y);
+    bowser.render(t);
+    chomp.render(t);
+    mips.render(t);
+    avatar.grounded = !current[poseField.airborne];
     avatar.camYaw = yaw;
     avatar.camPitch = -pitch;
     const g = origin.y + mix(76) / units;
@@ -237,9 +267,9 @@ export async function createMario(ctx, assets, audioEvent, notify) {
     // Landmark doors and trains can relocate the avatar through the scene API.
     if (avatar.pos.distanceToSquared(lastAvatar) > 0.5)
       warp(avatar.pos.x, avatar.pos.z, avatar.camYaw, avatar.pos.y);
-    if (current[poseField.inCannon]) {
+    if (current[poseField.cannonReady]) {
       engine._campus_cannon_look(Math.round(-input.lookX / radians), Math.round(input.lookY / radians));
-    } else {
+    } else if (!current[poseField.inCannon] && !current[poseField.towerDanceFrame]) {
       yaw += input.lookX;
       pitch = T.MathUtils.clamp(pitch + input.lookY, -0.3, 1.05);
     }
@@ -248,7 +278,12 @@ export async function createMario(ctx, assets, audioEvent, notify) {
     while (remainder >= step) {
       tick(input.x, input.y, input.buttons | input.taps);
       items.step(previous, current);
-      if (current[poseField.inCannon]) yaw = Math.PI - current[poseField.faceYaw] * radians;
+      const x = origin.x + current[0] / units, y = origin.y + current[1] / units, z = origin.z + current[2] / units;
+      bowser.step(x, y, z, !current[poseField.airborne] || !!current[poseField.jumping]);
+      chomp.step(x, y, z);
+      mips.step(x, y, z, origin, current);
+      if (current[poseField.cannonReady]) yaw = Math.PI - current[poseField.faceYaw] * radians;
+      if (current[poseField.towerDanceFrame]) yaw = 0;
       if (previous[poseField.inCannon] && !current[poseField.inCannon]) cameraSnap = true;
       input.taps = 0;
       remainder -= step;
@@ -274,11 +309,25 @@ export async function createMario(ctx, assets, audioEvent, notify) {
     const now = performance.now(),
       delta = Math.min(0.35, (now - cameraTime) / 1000);
     cameraTime = now;
-    if (current[poseField.inCannon]) {
+    if (current[poseField.cannonReady]) {
       const a = current[poseField.faceYaw] * radians, p = current[poseField.facePitch] * radians;
       cameraGoal.set(Math.sin(a) * Math.cos(p), Math.sin(p), Math.cos(a) * Math.cos(p));
-      ctx.camera.position.copy(avatar.pos).addScaledVector(cameraGoal, 0.25);
+      ctx.camera.position.copy(avatar.pos).addScaledVector(cameraGoal, 120 / units);
+      const eye = ctx.camera.position;
+      eye.y = Math.max(eye.y, ctx.heightAt(eye.x, eye.z) + 0.22);
       ctx.camera.lookAt(aim.copy(ctx.camera.position).add(cameraGoal));
+      return;
+    }
+    if (current[poseField.inCannon]) {
+      items.cannonCamera();
+      return;
+    }
+    if (current[poseField.towerDanceFrame]) {
+      // Look back from the lawn so the facade cannot get between Mario and the camera.
+      aim.copy(avatar.pos).y += 1.58;
+      const distance = Math.max(5.2, 2.1 / Math.tan(ctx.camera.getEffectiveFOV() * Math.PI / 360));
+      ctx.camera.position.set(aim.x, aim.y + 0.45, aim.z + distance);
+      ctx.camera.lookAt(aim);
       return;
     }
     aim.copy(avatar.pos).y += 1.15;
@@ -299,9 +348,6 @@ export async function createMario(ctx, assets, audioEvent, notify) {
     update,
     camera,
     root,
-    get interaction() {
-      return items.interaction(current);
-    },
     get yaw() {
       return yaw;
     },
@@ -310,13 +356,16 @@ export async function createMario(ctx, assets, audioEvent, notify) {
         position: avatar.pos.toArray(),
         speed: current[75],
         floor: origin.y + current[76] / units,
-        airborne: !!current[77],
+        airborne: !!current[poseField.airborne],
         animation: current[78],
         frame: current[79],
         action: current[80],
         wingCap: current[poseField.capTime] > 0,
         inCannon: !!current[poseField.inCannon],
+        cannonReady: !!current[poseField.cannonReady],
+        towerDanceFrame: current[poseField.towerDanceFrame],
         ridingShell: !!current[poseField.riding],
+        holdingMips: current[poseField.mipsState] === 1,
       };
     },
   };

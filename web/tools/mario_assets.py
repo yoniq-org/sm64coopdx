@@ -37,6 +37,7 @@ def model(rom, output):
     mesh = [{'parent': parent, 'offset': offset, 'parts': parts(name)} for parent, offset, name in bones]
     mesh[7]['open'] = parts('left_hand_open')
     mesh[11]['open'] = parts('right_hand_open')
+    mesh[11]['peace'] = parts('right_hand_peace')
     eyes = dict(re.findall(r'ROM_ASSET_LOAD_TEXTURE\(mario_texture_eyes_(\w+),[^,]+,[^,]+,[^,]+,\s*(0x\w+)', source))
     eye_frames = [int(eyes[key], 16) for key in ('front', 'half_closed', 'closed', 'right', 'left', 'up', 'down', 'dead')]
     textures.update(eye_frames)

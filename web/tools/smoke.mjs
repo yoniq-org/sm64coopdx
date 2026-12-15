@@ -1,6 +1,30 @@
 import assert from 'node:assert/strict';
 import { inBrowser } from './browser.mjs';
 import { checkSpawnLayout, checkSpawnPlay } from './spawn-smoke.mjs';
+import { checkBowserSpawn, checkFieldBowser } from './bowser-smoke.mjs';
+import { checkChainChomp } from './chomp-smoke.mjs';
+import { checkMips } from './mips-smoke.mjs';
+import { checkMountedTowerLetter, checkTowerLetter } from './tower-letter-smoke.mjs';
+
+async function checkCoordinateHud(page) {
+  const state = await page.evaluate(async () => {
+    const { game } = await (await import('/src/app.js')).loadGame();
+    const readout = document.getElementById('coordinates');
+    const label = readout.getBoundingClientRect();
+    const map = document.getElementById('mini').getBoundingClientRect();
+    const stick = document.getElementById('stick').getBoundingClientRect();
+    return {
+      text: readout.value,
+      position: game.pose.position,
+      aboveMap: label.width > 0 && label.left === map.left && label.bottom <= map.top,
+      bottomLeft: map.left < innerWidth / 4 && map.bottom > innerHeight / 2,
+      clearsJoystick: !stick.height || map.bottom <= stick.top,
+    };
+  });
+  const axes = /^X (-?\d+\.\d{2})  Y (-?\d+\.\d{2})  Z (-?\d+\.\d{2})$/.exec(state.text);
+  assert.ok(axes && state.position.every((v, i) => Math.abs(v - Number(axes[i + 1])) <= 0.005001), JSON.stringify(state));
+  assert.ok(state.aboveMap && state.bottomLeft && state.clearsJoystick, JSON.stringify(state));
+}
 
 await inBrowser(async (browser, url) => {
   const page = await browser.newPage({ viewport: { width: 1000, height: 640 } });
@@ -35,6 +59,7 @@ await inBrowser(async (browser, url) => {
   assert.match(await page.locator('.place').first().innerText(), /Clough/i);
   await page.keyboard.press('Escape');
 
+  await checkBowserSpawn(page);
   await page.locator('#enter').click();
   await page.waitForFunction(() => document.body.dataset.mode === 'play' || window.rb?.fatal, null, {
     timeout: 240_000,
@@ -62,7 +87,10 @@ await inBrowser(async (browser, url) => {
   assert.ok(scene.parkedWreck && !scene.npcLayer && !scene.driveMode);
   assert.deepEqual(scene.errors, []);
   console.log('Loaded', scene.landmarks, 'landmark groups and', scene.interiors, 'interiors.');
+  await checkCoordinateHud(page);
   await checkSpawnLayout(page);
+  await checkMountedTowerLetter(page);
+  await checkTowerLetter(page, false);
   await checkSpawnPlay(page);
 
   async function travel(name, location) {
@@ -74,20 +102,25 @@ await inBrowser(async (browser, url) => {
     assert.ok(Math.hypot(p[0] - location[0], p[2] - location[1]) < 30, name + ' spawn');
   }
   await travel('West Village', [-684, -520]);
+  await checkCoordinateHud(page);
   await travel('Bobby Dodd Stadium', [409, 250]);
   await travel('Tech Green', [-12, 22]);
   await page.keyboard.down('w');
   await page.waitForFunction(() => window.campusTest.game.pose.speed > 16, null, { polling: 50 });
+  await checkCoordinateHud(page);
   await page.keyboard.up('w');
   await page.keyboard.press('Escape');
   assert.ok(await page.locator('#pause-dialog').isVisible());
+  await checkFieldBowser(page);
 
   const motion = await page.evaluate(() => {
     // Step the same public player update at its fixed rate while the UI is paused.
     // This makes tight action and collision checks independent of GPU frame rate.
     const { ctx, game } = window.campusTest;
     const pad = { x: 0, y: 1, buttons: 0, taps: 0, lookX: 0, lookY: 0, zoom: 0 };
-    game.warp(409, 270, 0);
+    // The western sideline gives Mario an uninterrupted run past the floating-origin threshold.
+    // Bowser's body can knock him off course in the middle of the field.
+    game.warp(390.8, 270, 0);
     let peak = 0,
       landed = false,
       maxSpeed = 0;
@@ -155,7 +188,7 @@ await inBrowser(async (browser, url) => {
   assert.ok(motion.peak > 2 && motion.landed && motion.maxSpeed > 28, JSON.stringify(motion));
   assert.ok(
     motion.end.every(Number.isFinite) && motion.end[2] < 220,
-    'crossed the floating origin on the football field',
+    'crossed the floating origin on the football field, ending at ' + motion.end,
   );
   assert.ok(
     motion.facade && motion.facade.distance > 0.1 && motion.facade.distance < 1.3,
@@ -171,6 +204,8 @@ await inBrowser(async (browser, url) => {
   );
 
   await page.locator('#resume').click();
+  await checkChainChomp(page);
+  await checkMips(page);
   await travel('Tech Tower', [242.2, 296]);
   // Walk around the cannon on the way from the lawn to the front door.
   await page.evaluate(() => {
@@ -287,7 +322,9 @@ await inBrowser(async (browser, url) => {
   await mobile.locator('#help-dialog .close').tap();
   await mobile.locator('#enter').tap();
   await mobile.waitForFunction(() => document.body.dataset.mode === 'play', null, { timeout: 240_000 });
+  await checkCoordinateHud(mobile);
   await checkSpawnLayout(mobile);
+  await checkTowerLetter(mobile, true);
   await mobile.evaluate(async () => {
     const { game } = await (await import('/src/app.js')).loadGame();
     window.touchMotion = { ran: false, jumped: false };
@@ -307,6 +344,7 @@ await inBrowser(async (browser, url) => {
   await mobile.waitForFunction(() => window.touchMotion.ran, null, { polling: 50 });
   await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [move, jump] });
   await mobile.waitForFunction(() => window.touchMotion.jumped, null, { polling: 50 });
+  await checkCoordinateHud(mobile);
   await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await mobile.close();
   console.log('Verified the phone map, joystick movement and simultaneous touch jump.');

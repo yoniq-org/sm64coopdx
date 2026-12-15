@@ -14,10 +14,14 @@
 #include "game/mario.h"
 #include "game/memory.h"
 #include "game/object_helpers.h"
+#include "game/object_list_processor.h"
+#include "game/obj_behaviors.h"
+#include "game/spawn_object.h"
 #include "game/rumble_init.h"
 #include "game/sound_init.h"
 #include "pc/lua/smlua_hooks.h"
 #include "pc/network/network.h"
+#include "actors.h"
 
 struct LakituState gLakituState;
 NewCamera gNewCamera;
@@ -32,18 +36,24 @@ u8 gOverrideFreezeCamera;
 bool configDebugError, gDjuiInMainMenu, gDjuiInPlayerMenu;
 u32 gAudioRandom = 1;
 
-EM_JS(void, campus_sound, (int voice, int id, int variant), {
-    Module.audioEvent?.(voice, id >>> 0, variant);
+EM_JS(void, campus_sound, (int voice, int id, int variant, float volume), {
+    Module.audioEvent?.(voice, id >>> 0, variant, volume);
 });
-void play_sound(s32 id, f32 *pos) { campus_sound(0, id, 0); }
-void play_character_sound(struct MarioState *m, enum CharacterSound sound) { campus_sound(1, sound, 0); }
-void play_character_sound_offset(struct MarioState *m, enum CharacterSound sound, u32 offset) { campus_sound(1, sound, offset >> 16); }
+void play_sound(s32 id, f32 *pos) {
+    f32 volume = 1.0f;
+    if (gCurrentObject && pos == gCurrentObject->header.gfx.cameraToObject)
+        volume = fmaxf(0, 1.0f - gCurrentObject->oDistanceToMario / 4600.0f);
+    if (volume > 0) campus_sound(0, id, 0, volume);
+}
+void play_character_sound(struct MarioState *m, enum CharacterSound sound) { campus_sound(1, sound, 0, 1); }
+void play_character_sound_offset(struct MarioState *m, enum CharacterSound sound, u32 offset) { campus_sound(1, sound, offset >> 16, 1); }
 void play_character_sound_if_no_flag(struct MarioState *m, enum CharacterSound sound, u32 flags) {
     if (!(m->flags & flags)) play_character_sound(m, sound);
     m->flags |= flags;
 }
 void stop_sound(u32 id, f32 *pos) {}
 void stop_cap_music(void) {}
+void stop_shell_music(void) {}
 void fadeout_cap_music(void) {}
 void set_sound_moving_speed(u8 bank, u8 speed) {}
 void lower_background_noise(s32 a) {}
@@ -68,21 +78,33 @@ u8 is_player_active(struct MarioState *m) { return m == gMarioState; }
 u8 is_player_in_local_area(struct MarioState *m) { return m == gMarioState; }
 u8 is_other_player_active(void) { return FALSE; }
 void network_send_object(struct Object *o) {}
+void network_send_object_reliability(struct Object *o, bool reliable) {}
 const BehaviorScript bhvBowser[] = {0}, bhvBubblePlayer[] = {0}, bhvGiantPole[] = {0};
 const BehaviorScript bhvHoot[] = {0}, bhvJumpingBox[] = {0}, bhvTree[] = {0};
-struct Object *cur_obj_find_nearest_pole(void) { return NULL; }
-struct Object *cur_obj_nearest_object_with_behavior(const BehaviorScript *behavior) { return NULL; }
-struct Object *spawn_object(struct Object *parent, s32 model, const BehaviorScript *behavior) { return NULL; }
-u32 mario_check_object_grab(struct MarioState *m) { return FALSE; }
-void mario_grab_used_object(struct MarioState *m) {}
-void mario_drop_held_object(struct MarioState *m) { m->heldObj = NULL; }
-void mario_throw_held_object(struct MarioState *m) { m->heldObj = NULL; }
-void mario_stop_riding_object(struct MarioState *m) { m->riddenObj = NULL; }
-void mario_stop_riding_and_holding(struct MarioState *m) { m->heldObj = m->riddenObj = NULL; }
+const BehaviorScript bhvWhitePuffSmoke2[] = {0};
+const BehaviorScript bhvMips[] = {0}, bhvKoopaShellUnderwater[] = {0};
+const BehaviorScript bhvCarrySomething3[] = {0}, bhvCarrySomething4[] = {0}, bhvCarrySomething5[] = {0};
+struct Object *gCurrentObject;
+struct Object *gCampusActorTarget;
+struct Object *nearest_player_to_object(struct Object *obj) {
+    return obj && obj == gCurrentObject ? gCampusActorTarget : NULL;
+}
+static struct ObjectNode objectLists[NUM_OBJ_LISTS];
+struct ObjectNode *gObjectLists = objectLists;
+
+__attribute__((constructor)) static void init_object_lists(void) {
+    for (int i = 0; i < NUM_OBJ_LISTS; i++) {
+        objectLists[i].prev = objectLists[i].next = &objectLists[i];
+    }
+}
+struct Object *create_object(const BehaviorScript *behavior) { return NULL; }
 void mario_blow_off_cap(struct MarioState *m, f32 speed) {}
 void cutscene_put_cap_on(struct MarioState *m) { m->flags |= MARIO_CAP_ON_HEAD; }
 void cutscene_take_cap_off(struct MarioState *m) { m->flags &= ~MARIO_CAP_ON_HEAD; }
 const BehaviorScript *smlua_override_behavior(const BehaviorScript *b) { return b; }
+const BehaviorScript *smlua_get_behavior_command(const BehaviorScript *b) { return b; }
+u32 smlua_get_action_interaction_type(struct MarioState *m) { return 0; }
+bool smlua_call_event_hooks_HOOK_ON_ATTACK_OBJECT(struct MarioState *m, struct Object *obj, s32 interaction) { return false; }
 bool smlua_call_action_hook(enum LuaActionHookType t, struct MarioState *m, s32 *cancel) { return false; }
 bool smlua_call_event_hooks_HOOK_ON_SET_MARIO_ACTION(struct MarioState *m) { return false; }
 bool smlua_call_event_hooks_HOOK_BEFORE_PHYS_STEP(struct MarioState *m, s32 stepType, u32 stepArg, s32 *stepResultOverride) { return false; }
@@ -94,14 +116,3 @@ bool smlua_call_event_hooks_HOOK_MARIO_OVERRIDE_PHYS_STEP_DEFACTO_SPEED(struct M
 bool smlua_call_event_hooks_HOOK_MARIO_OVERRIDE_GEOMETRY_INPUTS(struct MarioState *m, bool *allowUpdateGeometryInputs) { return false; }
 bool smlua_call_event_hooks_HOOK_ALLOW_FORCE_WATER_ACTION(struct MarioState *m, bool isInWaterAction, bool *allowForceAction) { return false; }
 bool smlua_call_event_hooks_HOOK_MARIO_OVERRIDE_FLOOR_CLASS(struct MarioState *m, s32 floorClass, s32 *floorClassOverride) { return false; }
-
-f32 dist_between_objects(struct Object *a, struct Object *b) {
-    return vec3f_dist(&a->oPosX, &b->oPosX);
-}
-s16 obj_angle_to_object(struct Object *a, struct Object *b) {
-    return atan2s(b->oPosZ - a->oPosZ, b->oPosX - a->oPosX);
-}
-s16 obj_pitch_to_object(struct Object *a, struct Object *b) {
-    f32 dx = a->oPosX - b->oPosX, dz = a->oPosZ - b->oPosZ;
-    return atan2s(sqrtf(dx * dx + dz * dz), a->oPosY - b->oPosY);
-}

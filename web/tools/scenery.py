@@ -6,6 +6,7 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parents[1]
 LOCK = json.loads((Path(__file__).with_name('scenery.lock.json')).read_text())
+TOWER_MODULE = 'js/c-THUIOWFS.js'
 
 
 def materialize(name, digest, output):
@@ -69,6 +70,26 @@ def materialize(name, digest, output):
                 raise ValueError(f'Unexpected scenery entry point near {old}')
             script = script.replace(old, new)
         data = script.encode()
+    elif name == TOWER_MODULE:
+        # Route only the lawn T's original faces into their own mesh. The sign
+        # builder still supplies its vertices, colors, shading attributes and mount.
+        script = data.decode()
+        changes = {
+            'B=qa(),f=[];for(let s=0;s<r.ring.length': 'B=qa(),lawnSign=qa(),f=[];for(let s=0;s<r.ring.length',
+            'Va(B,"TECH"[w0],': 'Va(d===1&&w0===0?lawnSign:B,"TECH"[w0],',
+            'x.add(D),v.castShadow(x);':
+                'x.add(D);let lawnT=new g.Mesh(lawnSign.build(g),M);lawnT.name="tech_tower:lawn_T";'
+                # Rebase around a float32 pivot so the GPU reconstructs the original world vertices exactly.
+                'let pivot=lawnT.geometry.boundingSphere.center;'
+                'lawnT.position.set(Math.fround(pivot.x),Math.fround(pivot.y),Math.fround(pivot.z));'
+                'lawnT.geometry.translate(-lawnT.position.x,-lawnT.position.y,-lawnT.position.z);'
+                'x.add(lawnT);v.castShadow(x);',
+        }
+        for old, new in changes.items():
+            if script.count(old) != 1:
+                raise ValueError(f'Tech Tower sign builder changed near {old}')
+            script = script.replace(old, new)
+        data = script.encode()
     target.write_bytes(data)
 
 
@@ -79,6 +100,16 @@ def prepare(output):
              for path in LOCK['sha256'] if re.match('data/(world-|terrain-)', path)]
     files.sort(key=lambda f: not f['name'].startswith('world-'))
     (output / 'data' / 'manifest.v2.json').write_text(json.dumps({'files': files}))
-    # The local adapter changes independently of the deployment's content hash.
-    version = hashlib.sha256((output / LOCK['entry']).read_bytes()).hexdigest()[:16]
-    (output / 'entry.mjs').write_text(f'import "./{LOCK["entry"]}?v={version}";\n')
+    # The browser caches upstream chunk filenames as immutable. Version the adapted
+    # dependency first so its new URL also changes the version of the importing entry.
+    tower = output / TOWER_MODULE
+    tower_version = hashlib.sha256(tower.read_bytes()).hexdigest()[:16]
+    entry = output / LOCK['entry']
+    script = entry.read_text()
+    tower_import = f'import("./{tower.name}")'
+    if tower_import not in script:
+        raise ValueError(f'Scenery entry no longer imports {tower.name}')
+    entry_bytes = script.replace(tower_import, f'import("./{tower.name}?v={tower_version}")').encode()
+    entry.write_bytes(entry_bytes)
+    entry_version = hashlib.sha256(entry_bytes).hexdigest()[:16]
+    (output / 'entry.mjs').write_text(f'import "./{LOCK["entry"]}?v={entry_version}";\n')

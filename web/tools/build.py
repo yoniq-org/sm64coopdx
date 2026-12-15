@@ -9,7 +9,10 @@ import tempfile
 from pathlib import Path
 
 import audio_assets
+import bowser_assets
+import chomp_assets
 import mario_assets
+import mips_assets
 import scenery
 import spawn_assets
 
@@ -61,6 +64,9 @@ def build():
             shutil.copy2(BUILD / 'engine' / name, generated / name)
         mario_assets.prepare(data, generated / 'mario')
         spawn_assets.prepare(data, generated / 'mario/objects')
+        bowser_assets.prepare(data, generated / 'mario/bowser')
+        chomp_assets.prepare(data, generated / 'mario/chomp')
+        mips_assets.prepare(data, generated / 'mario/mips')
         audio_assets.prepare(rom, BUILD / 'tools/disassemble_sound.py', work / 'audio',
                              generated / 'mario/sound')
         subprocess.run(['node', 'tools/artwork.mjs', '--site', str(site)], cwd=WEB, check=True)

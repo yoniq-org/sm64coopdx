@@ -5,6 +5,7 @@ import { controls } from './input.js';
 import { sound } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
+const coordinates = $('coordinates');
 const dialogs = { map: $('map-dialog'), help: $('help-dialog'), pause: $('pause-dialog') };
 const mixer = sound();
 const mode = () => document.body.dataset.mode;
@@ -18,6 +19,8 @@ function advance() {
   simulationTime = now;
   if (dt <= 0 || !game || !started || !playing()) return;
   game.update(dt, input.read(dt));
+  $('cannon-sight').hidden = !game.pose.cannonReady;
+  updateCoordinates();
   hudTime += dt;
   if (hudTime > 0.2) {
     hudTime = 0;
@@ -65,7 +68,16 @@ function sync() {
     input.reset();
     $('interact').hidden = true;
   }
-  $('cannon-sight').hidden = !(active && game?.pose.inCannon);
+  $('cannon-sight').hidden = !(active && game?.pose.cannonReady);
+}
+function formatMetres(value) {
+  return (Math.round(value * 100) / 100).toFixed(2);
+}
+function updateCoordinates() {
+  // avatar.pos includes the engine's moving origin, so coordinates work across the entire campus.
+  const { x, y, z } = world.avatar.pos;
+  const text = `X ${formatMetres(x)}  Y ${formatMetres(y)}  Z ${formatMetres(z)}`;
+  if (coordinates.textContent !== text) coordinates.textContent = text;
 }
 function updateHud() {
   const [x, , z] = game.pose.position;
@@ -84,8 +96,7 @@ function updateHud() {
     if (Math.hypot(x - sx, z - sz) < 22) name = spawn.name;
   }
   $('place-name').textContent = world.inside?.name || name;
-  $('cannon-sight').hidden = !(playing() && game.pose.inCannon);
-  const prompt = game.interaction || world.interact.current;
+  const prompt = world.interact.current;
   $('interact').hidden = !prompt || !playing();
   if (prompt)
     $('interact').textContent = (matchMedia('(pointer: coarse)').matches ? '' : 'E · ') + prompt.label;
@@ -114,6 +125,7 @@ function begin(travel = false) {
   document.body.dataset.mode = 'play';
   sync();
   game.camera();
+  updateCoordinates();
   updateHud();
   $('c').focus({ preventScroll: true });
   if (opening || travel) mixer.start();
@@ -168,7 +180,7 @@ $('respawn').onclick = () => {
 };
 document.querySelectorAll('[data-menu]').forEach((el) => (el.onclick = () => openPanel(el.dataset.menu)));
 $('interact').onclick = () => {
-  const item = game?.interaction || world?.interact.current;
+  const item = world?.interact.current;
   if (playing() && item) item.use(world);
 };
 function audioUI() {
@@ -205,11 +217,11 @@ const guides = {
   keyboard: [
     ['Move', 'W A S D'],
     ['Jump', 'Space or J'],
-    ['Punch / kick / dive', 'X or K'],
+    ['Punch / kick / dive / grab or release', 'X or K'],
     ['Crouch / ground pound', 'Shift or Ctrl'],
     ['Look around', 'Drag or arrow keys'],
     ['Zoom camera', 'Mouse wheel'],
-    ['Enter doorway / cannon', 'E'],
+    ['Enter doorway', 'E'],
     ['Aim / fire cannon', 'W A S D or arrows / Space'],
     ['Dismount shell', 'Shift or Ctrl'],
     ['Map / pause', 'M / Esc'],
@@ -218,7 +230,7 @@ const guides = {
     ['Move', 'Left stick'],
     ['Look around', 'Right stick'],
     ['Jump', 'A / Cross'],
-    ['Punch / dive', 'X / Square'],
+    ['Punch / dive / grab or release', 'X / Square'],
     ['Crouch / ground pound', 'LT / L2'],
     ['Aim / fire cannon', 'Left stick / A'],
     ['Map / pause', 'M / Esc on keyboard'],
@@ -227,9 +239,9 @@ const guides = {
     ['Move', 'Left joystick'],
     ['Look around', 'Drag the scenery'],
     ['Jump', 'A'],
-    ['Punch / dive', 'B'],
+    ['Punch / dive / grab or release', 'B'],
     ['Crouch / ground pound', 'Z'],
-    ['Enter doorway / cannon', 'Tap its prompt'],
+    ['Enter doorway', 'Tap its prompt'],
     ['Aim / fire cannon', 'Joystick / A'],
     ['Open map', 'Tap the minimap'],
   ],

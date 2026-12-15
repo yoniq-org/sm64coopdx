@@ -639,6 +639,19 @@ body[data-mode='play'] .in-game {
 body[data-mode='play'] .play-hud {
   display: flex;
 }
+#coordinates {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 0;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: #132228ed;
+  color: var(--cream);
+  font: 12px/1.4 var(--mono);
+  white-space: pre;
+  pointer-events: auto;
+  user-select: all;
+}
 #mini {
   pointer-events: auto;
   width: 134px;
@@ -1268,6 +1281,10 @@ dialog::backdrop {
   }
 }
 @media (pointer: coarse) {
+  :root {
+    --stick-size: 96px;
+    --touch-bottom: max(16px, env(safe-area-inset-bottom));
+  }
   .mobile-help {
     display: flex;
   }
@@ -1277,8 +1294,8 @@ dialog::backdrop {
   .touch {
     position: fixed;
     z-index: 5;
-    bottom: max(16px, env(safe-area-inset-bottom));
-    left: 16px;
+    bottom: var(--touch-bottom);
+    left: max(16px, env(safe-area-inset-left));
     right: 16px;
     justify-content: space-between;
     align-items: flex-end;
@@ -1294,8 +1311,8 @@ dialog::backdrop {
     user-select: none;
   }
   #stick {
-    width: 96px;
-    height: 96px;
+    width: var(--stick-size);
+    height: var(--stick-size);
     border-radius: 50%;
     border: 2px solid #fdf1d5aa;
     background: #17232476;
@@ -1336,9 +1353,8 @@ dialog::backdrop {
     filter: brightness(1.4);
   }
   body[data-mode='play'] .play-hud {
-    bottom: auto;
-    top: 61px;
-    left: 12px;
+    bottom: calc(var(--touch-bottom) + var(--stick-size) + 8px);
+    left: max(16px, env(safe-area-inset-left));
   }
   .where {
     display: none;
